@@ -601,7 +601,7 @@ public class DollHunt : MonoBehaviour
                 float pillsY = top + 160 + imgH;
                 string a1 = best > 0f ? "Best time: " + Mathf.CeilToInt(best) + " sec" : null;
                 int left = Mathf.Max(0, DollStore.FreeRounds - DollStore.RoundsPlayed);
-                string a2 = DollStore.Unlocked ? null : left > 0 ? left + (left == 1 ? " free round left" : " free rounds left") : "Free rounds used";
+                string a2 = DollStore.Unlocked ? null : left > 0 ? left + (left == 1 ? " free round left today" : " free rounds left today") : "New free rounds tomorrow";
                 float w1 = a1 != null ? PillWidth(a1) : 0, w2 = a2 != null ? PillWidth(a2) : 0;
                 float gap = (a1 != null && a2 != null) ? 10 : 0, x0 = 195 - (w1 + w2 + gap) / 2;
                 if (a1 != null) Pill(x0 + w1 / 2, pillsY, a1, A(cInk, 0.4f), cCream);
@@ -627,7 +627,7 @@ public class DollHunt : MonoBehaviour
                 Box(-80, top + 70, 320, 320, A(cPurple, 0.45f), 160);
                 Img(luluWave, 195 - 70, top + 30 + Mathf.Sin(t * 2.1f) * 5f, 140, 172);
                 Label(0, top + 214, 390, 50, "Unlock Doll Hunt", 38, cTitle, true);
-                Label(30, top + 266, 330, 48, "You played your free rounds!\nKeep the fun going.", 17, cSoft);
+                Label(30, top + 262, 330, 70, "That's today's free rounds!\nCome back tomorrow, or play all you want now.", 17, cSoft);
                 string[] perks = { "Unlimited rounds", "One payment, yours forever", "No ads, ever" };
                 for (int i = 0; i < perks.Length; i++)
                 {

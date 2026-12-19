@@ -8,11 +8,13 @@ using UnityEngine.Purchasing.Extension;
 public class DollStore : MonoBehaviour, IDetailedStoreListener
 {
     public const string FullId = "com.faisalalshamsi.dollhunt.full";
-    public const int FreeRounds = 3;
+    public const int FreeRounds = 3;   // per day
 
     public static DollStore I;
     public static bool Unlocked => PlayerPrefs.GetInt("dh_full", 0) == 1;
-    public static int RoundsPlayed => PlayerPrefs.GetInt("dh_rounds", 0);
+    // free rounds are counted per day: tomorrow there are 3 new ones
+    static string Today => DateTime.Now.ToString("yyyy-MM-dd");
+    public static int RoundsPlayed => PlayerPrefs.GetString("dh_day", "") == Today ? PlayerPrefs.GetInt("dh_rounds", 0) : 0;
     public static bool MustPay => !Unlocked && RoundsPlayed >= FreeRounds;
 
     public static Action<string> OnMessage;   // short text for the game to show
@@ -31,7 +33,9 @@ public class DollStore : MonoBehaviour, IDetailedStoreListener
 
     public static void CountRound()
     {
-        PlayerPrefs.SetInt("dh_rounds", RoundsPlayed + 1);
+        int n = RoundsPlayed + 1;
+        PlayerPrefs.SetString("dh_day", Today);
+        PlayerPrefs.SetInt("dh_rounds", n);
         PlayerPrefs.Save();
     }
 
