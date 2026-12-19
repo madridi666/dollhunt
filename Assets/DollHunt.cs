@@ -1,4 +1,4 @@
-// وين الدمية؟ (Doll Hunt) - v1.4 (all English): one phone, pass-and-play.
+// وين الدمية؟ (Doll Hunt) - v1.5 (3 free rounds, then one-time unlock): one phone, pass-and-play.
 // The hider scans the room, taps a spot to hide the doll, then hands the phone over.
 // The seeker searches with the camera. On LiDAR devices (iPhone/iPad Pro) the doll is truly hidden
 // behind furniture (real occlusion). Other devices: the doll only shows up when you are very close
@@ -27,7 +27,8 @@ public class DollHunt : MonoBehaviour
     const float PassTime = 5f;           // black screen while the phone is handed over
     const float DollHeight = 0.28f;      // a small doll, about 28 cm
 
-    enum Mode { Menu, Hide, Pass, Seek, Found }
+    enum Mode { Menu, Hide, Pass, Seek, Found, Locked, Gate }
+    int gateA, gateB, gateAnswer; int[] gateChoices = new int[3];
     Mode mode = Mode.Menu;
 
     Camera cam;
@@ -59,6 +60,8 @@ public class DollHunt : MonoBehaviour
         Screen.orientation = ScreenOrientation.Portrait;
         arMode = 0;   // the game is all English now
         best = PlayerPrefs.GetFloat("dh_best", 0f);
+        DollStore.Boot();
+        DollStore.OnMessage = m => ShowMsg(m, 3f);
         muted = PlayerPrefs.GetInt("dh_mute", 0) == 1;
         AudioListener.volume = muted ? 0f : 1f;
     }
@@ -381,6 +384,7 @@ public class DollHunt : MonoBehaviour
 
     void Found()
     {
+        DollStore.CountRound();
         mode = Mode.Found;
         foundAnim = 0f;
         dollVisual.gameObject.SetActive(true);
@@ -465,11 +469,53 @@ public class DollHunt : MonoBehaviour
                 if (best > 0f) Text(H * 0.47f, "Best time: " + Mathf.CeilToInt(best) + " sec", labelStyle, new Color(1f, 0.9f, 0.4f));
                 Text(H * 0.55f, lidar ? "Your phone can hide the doll behind furniture" : "No LiDAR: the doll shows only when you are close",
                     labelStyle, lidar ? new Color(0.5f, 1f, 0.6f) : new Color(1f, 0.8f, 0.5f));
+                if (!DollStore.Unlocked)
+                {
+                    int left = Mathf.Max(0, DollStore.FreeRounds - DollStore.RoundsPlayed);
+                    Text(H * 0.61f, left > 0 ? "Free rounds left: " + left : "Free rounds used", labelStyle, new Color(1f, 0.9f, 0.6f));
+                }
                 if (Button(H * 0.68f, "Hide the Doll", new Color(1f, 0.5f, 0.8f)))
                 {
+                    if (DollStore.MustPay) { mode = Mode.Locked; break; }
                     mode = Mode.Hide;
                     ShowMsg("Walk around the room, then tap where you want to hide her", 4f);
                 }
+                break;
+
+            case Mode.Locked:
+                Shade(new Rect(0, 0, W, H), new Color(0.35f, 0.1f, 0.45f, 0.9f));
+                Text(H * 0.2f, "Unlock Doll Hunt", titleStyle, new Color(1f, 0.8f, 0.95f));
+                Text(H * 0.34f, "You played your free rounds!\nUnlock the full game forever: unlimited rounds, one payment, no ads.", labelStyle, Color.white);
+                if (DollStore.Unlocked) { mode = Mode.Menu; break; }
+                if (DollStore.Busy) Text(H * 0.5f, "Please wait...", bigStyle, Color.white);
+                else
+                {
+                    if (Button(H * 0.55f, "Unlock - " + DollStore.I.Price, new Color(0.4f, 0.9f, 0.5f)))
+                    {
+                        // parent gate: Apple asks for it before a purchase in a kids' app
+                        gateA = Random.Range(3, 10); gateB = Random.Range(3, 10); gateAnswer = gateA + gateB;
+                        int correct = Random.Range(0, 3);
+                        int step = Random.Range(2, 5);
+                        for (int i = 0; i < 3; i++) gateChoices[i] = gateAnswer + (i - correct) * step;
+                        mode = Mode.Gate;
+                    }
+                    if (Button(H * 0.68f, "Restore Purchase", Color.white, 0.6f)) DollStore.I.Restore();
+                }
+                if (Button(bottom, "Back", Color.white, 0.4f)) mode = Mode.Menu;
+                break;
+
+            case Mode.Gate:
+                Shade(new Rect(0, 0, W, H), new Color(0.1f, 0.1f, 0.2f, 0.95f));
+                Text(H * 0.22f, "Grown-ups only", bigStyle, new Color(1f, 0.85f, 0.4f));
+                Text(H * 0.32f, "What is " + gateA + " + " + gateB + " ?", titleStyle, Color.white);
+                for (int i = 0; i < 3; i++)
+                    if (Button(H * (0.48f + i * 0.11f), gateChoices[i].ToString(), new Color(0.7f, 0.85f, 1f), 0.5f))
+                    {
+                        mode = Mode.Locked;
+                        if (gateChoices[i] == gateAnswer) DollStore.I.Buy();
+                        else ShowMsg("Wrong answer", 2f);
+                    }
+                if (Button(bottom, "Back", Color.white, 0.4f)) mode = Mode.Locked;
                 break;
 
             case Mode.Hide:
@@ -498,6 +544,7 @@ public class DollHunt : MonoBehaviour
                 if (Button(bottom + U * 0.05f, "Give up", new Color(1f, 0.6f, 0.5f), 0.4f))
                 {
                     dollVisual.gameObject.SetActive(true);
+                    DollStore.CountRound();
                     mode = Mode.Found;
                     foundAnim = 0f;
                     seekTime = -1f;
