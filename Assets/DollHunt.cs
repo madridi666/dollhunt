@@ -434,7 +434,7 @@ public class DollHunt : MonoBehaviour
     static Color A(Color c, float a) { c.a = a; return c; }
 
     Font font600, font700;
-    Texture2D luluWave, luluCheer, icSoundOn, icSoundOff, icTimer, icCheck;
+    Texture2D luluWave, luluCheer, icSoundOn, icSoundOff, icTimer, icCheck, texRays, texSofa, texPeek, texMag;
     readonly Dictionary<int, GUIStyle> styleCache = new Dictionary<int, GUIStyle>();
     string bubbleText = ""; float bubbleT;
     bool newBest;
@@ -455,6 +455,10 @@ public class DollHunt : MonoBehaviour
         icSoundOff = Resources.Load<Texture2D>("IconSoundOff");
         icTimer = Resources.Load<Texture2D>("IconTimer");
         icCheck = Resources.Load<Texture2D>("IconCheck");
+        texRays = Resources.Load<Texture2D>("Rays");
+        texSofa = Resources.Load<Texture2D>("Sofa");
+        texPeek = Resources.Load<Texture2D>("LuluPeek");
+        texMag = Resources.Load<Texture2D>("Magnifier");
         bigStyle = new GUIStyle(GUI.skin.label);   // marks "loaded"
         var cols = new[] { Hex(0xFF7EB6), Hex(0xFF4757), cGreen, Color.white, Hex(0xFFD23F) };
         confetti = new Vector4[40]; confettiColor = new Color[40];
@@ -519,7 +523,7 @@ public class DollHunt : MonoBehaviour
         float off = down ? 5f : 0f;
         Box(x, y + 8, w, h, shadow, h / 2);
         Box(x, y + off, w, h, face, h / 2);
-        Label(x, y + off, w, h, t, 22, text, true);
+        Label(x, y + off, w, h, t, h >= 70 ? 30 : 22, text, true);
         return GUI.Button(r, GUIContent.none, GUIStyle.none);
     }
 
@@ -590,15 +594,47 @@ public class DollHunt : MonoBehaviour
             case Mode.Menu:
             {
                 FullBg();
-                Box(-90, top + 180, 320, 320, A(cPurple, 0.4f), 160);
-                Box(390 - 150, bot - 300, 260, 260, A(cPurple, 0.3f), 130);
+                float sceneY = Mathf.Max(top + 310, H * 0.42f);           // top of the sofa
+                // turning sun rays behind everything
+                {
+                    var piv = new Vector2(P(195), P(sceneY));
+                    GUIUtility.RotateAroundPivot(t * 8f, piv);
+                    Img(texRays, 195 - 520, sceneY - 520, 1040, 1040);
+                    GUI.matrix = Matrix4x4.identity;
+                }
                 SoundButton(top);
-                Label(0, top + 46, 390, 64, "Doll Hunt", 52, cTitle, true);
-                Label(0, top + 108, 390, 28, "Hide her. Find her. Giggle together.", 17, cSoft);
-                float bob = Mathf.Sin(t * 2.1f) * 6f;
-                float imgH = Mathf.Min(290, bot - top - 360);
-                Img(luluWave, 195 - imgH * 236f / 290f / 2f, top + 150 + bob, imgH * 236f / 290f, imgH);
-                float pillsY = top + 160 + imgH;
+
+                // the title: big, white, dark outline, gently wobbling
+                {
+                    var piv = new Vector2(P(195), P(top + 90));
+                    GUIUtility.RotateAroundPivot(-3f + Mathf.Sin(t * 1.7f) * 1.5f, piv);
+                    for (int i = 0; i < 8; i++)
+                    {
+                        float a = i * Mathf.PI / 4f;
+                        Label(Mathf.Cos(a) * 3.5f, top + 58 + Mathf.Sin(a) * 3.5f + 2, 390, 66, "DOLL HUNT", 60, cInk, true);
+                    }
+                    Label(0, top + 58, 390, 66, "DOLL HUNT", 60, Color.white, true);
+                    GUI.matrix = Matrix4x4.identity;
+                }
+                Pill(195, top + 140, "Can you find Lulu?", Hex(0xFFD23F), cInk, 18);
+
+                // the scene: Lulu keeps peeking out from behind the sofa
+                float cyc = t % 3.4f;
+                float up = Mathf.SmoothStep(0, 1, Mathf.Clamp01((cyc - 0.5f) / 0.25f)) * (1f - Mathf.SmoothStep(0, 1, Mathf.Clamp01((cyc - 2.3f) / 0.3f)));
+                float peekY = Mathf.Lerp(sceneY - 22, sceneY - 128, up);
+                Box(60, sceneY + 150, 270, 22, A(cInk, 0.25f), 11);                 // floor shadow
+                Img(texPeek, 195 - 80, peekY, 160, 150);
+                Img(texSofa, 45, sceneY, 300, 160);
+                // the magnifying glass sweeps across, looking for her
+                {
+                    float mx = 195 + Mathf.Sin(t * 1.2f) * 120f, my = sceneY + 30 + Mathf.Sin(t * 2.4f) * 12f;
+                    var piv = new Vector2(P(mx), P(my));
+                    GUIUtility.RotateAroundPivot(Mathf.Sin(t * 1.2f) * 12f, piv);
+                    Img(texMag, mx - 48, my - 48, 96, 96);
+                    GUI.matrix = Matrix4x4.identity;
+                }
+
+                float pillsY = sceneY + 186;
                 string a1 = best > 0f ? "Best time: " + Mathf.CeilToInt(best) + " sec" : null;
                 int left = Mathf.Max(0, DollStore.FreeRounds - DollStore.RoundsPlayed);
                 string a2 = DollStore.Unlocked ? null : left > 0 ? left + (left == 1 ? " free round left today" : " free rounds left today") : "New free rounds tomorrow";
@@ -607,7 +643,10 @@ public class DollHunt : MonoBehaviour
                 if (a1 != null) Pill(x0 + w1 / 2, pillsY, a1, A(cInk, 0.4f), cCream);
                 if (a2 != null) Pill(x0 + w1 + gap + w2 / 2, pillsY, a2, A(cInk, 0.4f), Color.white);
 
-                if (BigButton(28, bot - 104, 334, 64, "Hide the Doll", cPink, cPinkDark, cInk))
+                // a big PLAY button that gently pulses
+                float pulse = 1f + 0.035f * Mathf.Sin(t * 4.5f);
+                float bw = 300 * pulse, bh = 74 * pulse;
+                if (BigButton(195 - bw / 2, bot - 118 - (bh - 74) / 2, bw, bh, "PLAY", cPink, cPinkDark, cInk))
                 {
                     if (DollStore.MustPay) { mode = Mode.Locked; break; }
                     mode = Mode.Hide;
@@ -616,7 +655,7 @@ public class DollHunt : MonoBehaviour
                 string note = lidar ? "Your phone can hide her behind furniture" : "She appears when you get close";
                 var nst = St(14, false, TextAnchor.MiddleLeft, false);
                 float nw = nst.CalcSize(new GUIContent(note)).x / S;
-                Img(icCheck, 195 - (nw + 26) / 2, bot - 22, 18, 18, lidar ? cGreen : cYellowSoft);
+                Img(icCheck, 195 - (nw + 26) / 2, bot - 22, 18, 18, lidar ? cGreen : Color.white);
                 Label(195 - (nw + 26) / 2 + 26, bot - 26, nw + 4, 26, note, 14, cMuted, false, TextAnchor.MiddleLeft);
                 break;
             }
@@ -727,16 +766,14 @@ public class DollHunt : MonoBehaviour
 
                 float d = Distance();
                 int lv = d < 1f ? 3 : d < 2.5f ? 2 : d < 4.5f ? 1 : 0;
-                float py = bot - 186;
-                Box(20, py, 350, 186, cPanel, 28);
-                Label(40, py + 16, 200, 36, levelWords[lv], 26, levelColors[lv], true, TextAnchor.MiddleLeft);
-                Label(190, py + 18, 160, 36, "Listen for her voice", 14, cMuted, false, TextAnchor.MiddleRight);
-                float segW = (310 - 18) / 4f;
+                // a slim, see-through strip at the very bottom, so the camera view stays clear
+                float py = bot - 78;
+                Box(16, py, 358, 78, A(cInk, 0.45f), 24);
+                Label(34, py + 8, 200, 34, levelWords[lv], 22, levelColors[lv], true, TextAnchor.MiddleLeft);
+                float segW = (230 - 18) / 4f;
                 for (int i = 0; i < 4; i++)
-                    Box(40 + i * (segW + 6), py + 66, segW, 14, i <= lv ? levelColors[i] : A(Color.white, 0.15f), 7);
-                Label(40, py + 86, 120, 20, "Far", 13, cMuted, false, TextAnchor.MiddleLeft);
-                Label(230, py + 86, 120, 20, "Right here!", 13, cMuted, false, TextAnchor.MiddleRight);
-                if (GhostButton(140, py + 124, 110, 44, "Give up", A(Color.white, 0.25f), cCream))
+                    Box(34 + i * (segW + 6), py + 50, segW, 9, i <= lv ? levelColors[i] : A(Color.white, 0.25f), 4.5f);
+                if (GhostButton(272, py + 17, 90, 44, "Give up", A(Color.white, 0.5f), cCream))
                 {
                     dollVisual.gameObject.SetActive(true);
                     DollStore.CountRound();
