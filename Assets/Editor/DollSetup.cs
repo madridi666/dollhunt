@@ -23,6 +23,31 @@ public class DollSetup : IPreprocessBuildWithReport
     {
         MakeMaterial();
         AddOcclusion();
+        KeepGuiShaders();
+    }
+
+    // the rounded buttons use Unity's own rounded-box GUI shaders: make sure the iPhone build keeps them
+    static void KeepGuiShaders()
+    {
+        var gs = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.GraphicsSettings>("ProjectSettings/GraphicsSettings.asset");
+        if (gs == null) return;
+        var so = new SerializedObject(gs);
+        var list = so.FindProperty("m_AlwaysIncludedShaders");
+        if (list == null) return;
+        bool changed = false;
+        foreach (var name in new[] { "Hidden/Internal-GUIRoundedRect", "Hidden/Internal-GUIRoundedRectWithColorPerBorder", "Hidden/Internal-GUITextureClip", "Hidden/Internal-GUITexture" })
+        {
+            var sh = Shader.Find(name);
+            if (sh == null) continue;
+            bool has = false;
+            for (int i = 0; i < list.arraySize; i++)
+                if (list.GetArrayElementAtIndex(i).objectReferenceValue == sh) { has = true; break; }
+            if (has) continue;
+            list.InsertArrayElementAtIndex(list.arraySize);
+            list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = sh;
+            changed = true;
+        }
+        if (changed) { so.ApplyModifiedProperties(); AssetDatabase.SaveAssets(); Debug.Log("DollSetup: GUI shaders kept for the build"); }
     }
 
     static void MakeMaterial()

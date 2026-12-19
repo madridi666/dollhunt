@@ -1,4 +1,4 @@
-// وين الدمية؟ (Doll Hunt) - v1.5 (3 free rounds, then one-time unlock): one phone, pass-and-play.
+// وين الدمية؟ (Doll Hunt) - v1.6 (new look: Fredoka font, Lulu, bright blue/yellow, confetti): one phone, pass-and-play.
 // The hider scans the room, taps a spot to hide the doll, then hands the phone over.
 // The seeker searches with the camera. On LiDAR devices (iPhone/iPad Pro) the doll is truly hidden
 // behind furniture (real occlusion). Other devices: the doll only shows up when you are very close
@@ -51,7 +51,7 @@ public class DollHunt : MonoBehaviour
     string msg = "";
     float msgTimer;
 
-    GUIStyle bigStyle, titleStyle, labelStyle, buttonStyle, smallButton;
+    GUIStyle bigStyle;
 
     // =====================================================================
     void Awake()
@@ -161,10 +161,13 @@ public class DollHunt : MonoBehaviour
         float k = DollHeight / 1f;   // build 1 unit tall, then scale
         dollVisual.localScale = Vector3.one * k;
 
-        var dress = Mat(new Color(1f, 0.45f, 0.7f));
-        var skin = Mat(new Color(1f, 0.82f, 0.68f));
-        var hair = Mat(new Color(0.35f, 0.2f, 0.1f));
-        var eye = Mat(new Color(0.1f, 0.1f, 0.15f));
+        var dress = Mat(Hex(0xFF4D5E));
+        var skin = Mat(Hex(0xF6C9A8));
+        var hair = Mat(Hex(0x8A4B2F));
+        var clip = Mat(Hex(0xFFD23F));
+        var blush = Mat(Hex(0xFF9EC5));
+        var mouth = Mat(Hex(0x2B1F4A));
+        var eye = Mat(Hex(0x2B1F4A));
         var white = Mat(Color.white);
         var shoe = Mat(new Color(0.85f, 0.1f, 0.3f));
 
@@ -173,19 +176,20 @@ public class DollHunt : MonoBehaviour
         Part(PrimitiveType.Cube, dollVisual, new Vector3(0, 0.55f, 0.11f), new Vector3(0.14f, 0.06f, 0.02f), white);    // collar
         Part(PrimitiveType.Sphere, dollVisual, new Vector3(0, 0.78f, 0), new Vector3(0.34f, 0.34f, 0.32f), skin);        // head
         Part(PrimitiveType.Sphere, dollVisual, new Vector3(0, 0.84f, -0.03f), new Vector3(0.37f, 0.33f, 0.35f), hair);   // hair
-        Part(PrimitiveType.Sphere, dollVisual, new Vector3(-0.17f, 0.72f, -0.02f), new Vector3(0.12f, 0.2f, 0.12f), hair); // pigtails
-        Part(PrimitiveType.Sphere, dollVisual, new Vector3(0.17f, 0.72f, -0.02f), new Vector3(0.12f, 0.2f, 0.12f), hair);
+        Part(PrimitiveType.Sphere, dollVisual, new Vector3(-0.18f, 0.93f, -0.03f), new Vector3(0.14f, 0.14f, 0.14f), hair); // hair buns
+        Part(PrimitiveType.Sphere, dollVisual, new Vector3(0.18f, 0.93f, -0.03f), new Vector3(0.14f, 0.14f, 0.14f), hair);
+        Part(PrimitiveType.Sphere, dollVisual, new Vector3(0, 0.735f, 0.158f), new Vector3(0.07f, 0.025f, 0.02f), mouth);  // smile
         Part(PrimitiveType.Sphere, dollVisual, new Vector3(-0.06f, 0.79f, 0.15f), new Vector3(0.05f, 0.06f, 0.03f), eye); // eyes
         Part(PrimitiveType.Sphere, dollVisual, new Vector3(0.06f, 0.79f, 0.15f), new Vector3(0.05f, 0.06f, 0.03f), eye);
-        Part(PrimitiveType.Sphere, dollVisual, new Vector3(-0.1f, 0.74f, 0.14f), new Vector3(0.05f, 0.03f, 0.02f), dress); // cheeks
-        Part(PrimitiveType.Sphere, dollVisual, new Vector3(0.1f, 0.74f, 0.14f), new Vector3(0.05f, 0.03f, 0.02f), dress);
+        Part(PrimitiveType.Sphere, dollVisual, new Vector3(-0.1f, 0.75f, 0.14f), new Vector3(0.05f, 0.03f, 0.02f), blush); // cheeks
+        Part(PrimitiveType.Sphere, dollVisual, new Vector3(0.1f, 0.75f, 0.14f), new Vector3(0.05f, 0.03f, 0.02f), blush);
         Part(PrimitiveType.Capsule, dollVisual, new Vector3(-0.17f, 0.48f, 0), new Vector3(0.07f, 0.12f, 0.07f), skin, new Vector3(0, 0, 25)); // arms
         Part(PrimitiveType.Capsule, dollVisual, new Vector3(0.17f, 0.48f, 0), new Vector3(0.07f, 0.12f, 0.07f), skin, new Vector3(0, 0, -25));
         Part(PrimitiveType.Capsule, dollVisual, new Vector3(-0.07f, 0.1f, 0), new Vector3(0.08f, 0.1f, 0.08f), skin);   // legs
         Part(PrimitiveType.Capsule, dollVisual, new Vector3(0.07f, 0.1f, 0), new Vector3(0.08f, 0.1f, 0.08f), skin);
         Part(PrimitiveType.Sphere, dollVisual, new Vector3(-0.07f, 0.02f, 0.03f), new Vector3(0.1f, 0.06f, 0.14f), shoe); // shoes
         Part(PrimitiveType.Sphere, dollVisual, new Vector3(0.07f, 0.02f, 0.03f), new Vector3(0.1f, 0.06f, 0.14f), shoe);
-        Part(PrimitiveType.Cube, dollVisual, new Vector3(0, 0.98f, 0), new Vector3(0.16f, 0.06f, 0.05f), dress);         // bow
+        Part(PrimitiveType.Sphere, dollVisual, new Vector3(0.14f, 0.99f, 0.05f), new Vector3(0.07f, 0.07f, 0.07f), clip);  // yellow hair clip
 
         var box = doll.gameObject.AddComponent<BoxCollider>();
         box.center = new Vector3(0, DollHeight * 0.5f, 0);
@@ -362,6 +366,7 @@ public class DollHunt : MonoBehaviour
             nextGiggle = Time.time + Mathf.Lerp(3f, 5f, far) + Random.Range(0f, 1f);
             lastLevel = level;
             lastVoice = Time.time;
+            bubbleText = voiceTexts[level]; bubbleT = 2.6f;
             if (voiceLines != null) dollVoice.PlayOneShot(voiceLines[level], vol);
             else dollVoice.PlayOneShot(giggleClip, vol * 0.4f);
         }
@@ -390,6 +395,7 @@ public class DollHunt : MonoBehaviour
         dollVisual.gameObject.SetActive(true);
         ui.PlayOneShot(foundClip, 1f);
         Buzz();
+        newBest = best > 0f && seekTime < best;
         if (best <= 0f || seekTime < best)
         {
             best = seekTime;
@@ -411,185 +417,376 @@ public class DollHunt : MonoBehaviour
     }
 
     // =====================================================================
-    // Screen
+    // Screen: the look from the "Doll Hunt game screens" design
+    // (Fredoka font, deep purple, pink buttons, Lulu the doll). Sizes are in design points:
+    // the design is 390 points wide, P() turns them into real pixels for this phone.
     // =====================================================================
-    float U => Mathf.Min(Screen.width, Screen.height);
+    // bright and fun: vivid blue, sunny yellow buttons, orange and red for "hot"
+    static readonly Color cBg = Hex(0x1450F0), cInk = Hex(0x14163A), cPink = Hex(0xFFC93C), cPinkDark = Hex(0xD99100),
+        cTitle = Color.white, cSoft = Hex(0xDDE8FF), cMuted = Hex(0xC5D6FF), cCream = Hex(0xFFFFFF),
+        cYellow = Hex(0xFFE14D), cYellowSoft = Hex(0xFFE98A), cGreen = Hex(0x3DDC84),
+        cPurple = Hex(0x22C3FF), cBlob2 = Hex(0xFF7A1A), cPanel = new Color(0.047f, 0.078f, 0.275f, 0.88f);
+    static readonly Color[] levelColors = { Hex(0x4FC3FF), Hex(0x3DDC84), Hex(0xFF9F1C), Hex(0xFF3D5A) };
+    static readonly string[] levelWords = { "Far", "Getting closer", "Close", "Very close!" };
+    static readonly string[] voiceTexts = { "\u201CI'm far away!\u201D", "\u201CYou're getting closer!\u201D", "\u201CYou're very close!\u201D", "\u201CI'm right here!\u201D" };
+
+    static Color Hex(int h) => new Color(((h >> 16) & 255) / 255f, ((h >> 8) & 255) / 255f, (h & 255) / 255f);
+    static Color A(Color c, float a) { c.a = a; return c; }
+
+    Font font600, font700;
+    Texture2D luluWave, luluCheer, icSoundOn, icSoundOff, icTimer, icCheck;
+    readonly Dictionary<int, GUIStyle> styleCache = new Dictionary<int, GUIStyle>();
+    string bubbleText = ""; float bubbleT;
+    bool newBest;
+    Vector4[] confetti;   // x (0..1), start y (0..1), speed, spin
+    Color[] confettiColor;
+
+    float S => Screen.width / 390f;            // design point -> pixels
+    float P(float v) => v * S;
 
     void Styles()
     {
-        if (bigStyle != null) return;
-        bigStyle = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(U * 0.075f), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = true };
-        titleStyle = new GUIStyle(bigStyle) { fontSize = Mathf.RoundToInt(U * 0.13f) };
-        labelStyle = new GUIStyle(bigStyle) { fontSize = Mathf.RoundToInt(U * 0.05f) };
-        buttonStyle = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(U * 0.065f), fontStyle = FontStyle.Bold };
-        smallButton = new GUIStyle(buttonStyle) { fontSize = Mathf.RoundToInt(U * 0.04f) };
+        if (font600 != null || bigStyle != null) return;
+        font600 = Resources.Load<Font>("Fredoka-600");
+        font700 = Resources.Load<Font>("Fredoka-700");
+        luluWave = Resources.Load<Texture2D>("LuluWave");
+        luluCheer = Resources.Load<Texture2D>("LuluCheer");
+        icSoundOn = Resources.Load<Texture2D>("IconSoundOn");
+        icSoundOff = Resources.Load<Texture2D>("IconSoundOff");
+        icTimer = Resources.Load<Texture2D>("IconTimer");
+        icCheck = Resources.Load<Texture2D>("IconCheck");
+        bigStyle = new GUIStyle(GUI.skin.label);   // marks "loaded"
+        var cols = new[] { cPink, Hex(0xFF3D5A), cGreen, Hex(0x4FC3FF), Hex(0xFF9F1C) };
+        confetti = new Vector4[40]; confettiColor = new Color[40];
+        for (int i = 0; i < 40; i++)
+        {
+            confetti[i] = new Vector4(Random.value, Random.value, Random.Range(0.12f, 0.3f), Random.Range(-200f, 200f));
+            confettiColor[i] = cols[i % cols.Length];
+        }
     }
 
-    void Shade(Rect r, Color c)
+    GUIStyle St(float size, bool bold, TextAnchor align = TextAnchor.MiddleCenter, bool wrap = true)
     {
-        var o = GUI.color;
-        GUI.color = c;
-        GUI.DrawTexture(r, Texture2D.whiteTexture);
-        GUI.color = o;
+        int px = Mathf.RoundToInt(P(size));
+        int key = px * 16 + (bold ? 8 : 0) + (int)align * 2 + (wrap ? 1 : 0);
+        if (!styleCache.TryGetValue(key, out var st))
+        {
+            st = new GUIStyle(GUI.skin.label)
+            {
+                font = bold ? (font700 != null ? font700 : null) : (font600 != null ? font600 : null),
+                fontSize = px, alignment = align, wordWrap = wrap, clipping = TextClipping.Overflow,
+                fontStyle = (bold && font700 == null) ? FontStyle.Bold : FontStyle.Normal
+            };
+            st.padding = new RectOffset(0, 0, 0, 0);
+            styleCache[key] = st;
+        }
+        return st;
     }
 
-    void Text(float y, string t, GUIStyle st, Color c)
+    // a filled rounded box (design points)
+    void Box(float x, float y, float w, float h, Color c, float radius)
     {
-        t = Ar(t);
-        var r = new Rect(20, y - st.fontSize, Screen.width - 40, st.fontSize * 2.4f);
-        st.normal.textColor = new Color(0, 0, 0, 0.7f);
-        GUI.Label(new Rect(r.x + 3, r.y + 3, r.width, r.height), t, st);
+        GUI.DrawTexture(new Rect(P(x), P(y), P(w), P(h)), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, c, 0, P(radius));
+    }
+
+    void Label(float x, float y, float w, float h, string t, float size, Color c, bool bold = false, TextAnchor align = TextAnchor.MiddleCenter)
+    {
+        var st = St(size, bold, align);
         st.normal.textColor = c;
-        GUI.Label(r, t, st);
+        GUI.Label(new Rect(P(x), P(y), P(w), P(h)), t, st);
     }
 
-    bool Button(float y, string t, Color c, float wScale = 0.8f)
+    void Img(Texture2D t, float x, float y, float w, float h, Color? tint = null)
     {
-        float w = Screen.width * wScale, h = U * 0.16f;
-        var o = GUI.backgroundColor;
-        GUI.backgroundColor = c;
-        bool hit = GUI.Button(new Rect((Screen.width - w) / 2f, y, w, h), Ar(t), buttonStyle);
-        GUI.backgroundColor = o;
-        return hit;
+        if (t == null) return;
+        GUI.DrawTexture(new Rect(P(x), P(y), P(w), P(h)), t, ScaleMode.ScaleToFit, true, 0, tint ?? Color.white, 0, 0);
+    }
+
+    bool PressedIn(Rect r)
+    {
+        var ptr = Pointer.current;
+        if (ptr == null || !ptr.press.isPressed) return false;
+        Vector2 p = ptr.position.ReadValue();
+        p.y = Screen.height - p.y;
+        return r.Contains(p);
+    }
+
+    // the big pink button with its darker "step" underneath
+    bool BigButton(float x, float y, float w, float h, string t, Color face, Color shadow, Color text)
+    {
+        var r = new Rect(P(x), P(y), P(w), P(h));
+        bool down = PressedIn(r);
+        float off = down ? 5f : 0f;
+        Box(x, y + 8, w, h, shadow, h / 2);
+        Box(x, y + off, w, h, face, h / 2);
+        Label(x, y + off, w, h, t, 22, text, true);
+        return GUI.Button(r, GUIContent.none, GUIStyle.none);
+    }
+
+    // a quiet outlined pill button
+    bool GhostButton(float x, float y, float w, float h, string t, Color line, Color text)
+    {
+        var r = new Rect(P(x), P(y), P(w), P(h));
+        float a = PressedIn(r) ? 0.25f : 0f;
+        GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, A(Color.white, a), 0, P(h / 2));
+        GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, line, P(2), P(h / 2));
+        Label(x, y, w, h, t, 16, text);
+        return GUI.Button(r, GUIContent.none, GUIStyle.none);
+    }
+
+    bool RoundIcon(float x, float y, float size, Texture2D icon, Color bg)
+    {
+        var r = new Rect(P(x), P(y), P(size), P(size));
+        Box(x, y, size, size, PressedIn(r) ? A(bg, Mathf.Min(1f, bg.a + 0.2f)) : bg, size / 2);
+        Img(icon, x + size * 0.25f, y + size * 0.25f, size * 0.5f, size * 0.5f);
+        return GUI.Button(r, GUIContent.none, GUIStyle.none);
+    }
+
+    void Pill(float cx, float y, string t, Color bg, Color text, float size = 14)
+    {
+        var st = St(size, false, TextAnchor.MiddleCenter, false);
+        float w = st.CalcSize(new GUIContent(t)).x / S + 28;
+        Box(cx - w / 2, y, w, size + 20, bg, (size + 20) / 2);
+        Label(cx - w / 2, y, w, size + 20, t, size, text);
+    }
+
+    float PillWidth(string t, float size = 14) => St(size, false, TextAnchor.MiddleCenter, false).CalcSize(new GUIContent(t)).x / S + 28;
+
+    void FullBg()
+    {
+        GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, cBg, 0, 0);
+    }
+
+    void SoundButton(float topY)
+    {
+        if (RoundIcon(390 - 24 - 44, topY, 44, muted ? icSoundOff : icSoundOn, muted ? A(Hex(0xFF3D5A), 0.95f) : A(cInk, 0.35f)))
+        {
+            muted = !muted;
+            AudioListener.volume = muted ? 0f : 1f;
+            PlayerPrefs.SetInt("dh_mute", muted ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+    }
+
+    void Toast(float y)
+    {
+        if (msgTimer <= 0f || string.IsNullOrEmpty(msg)) return;
+        var st = St(16, false);
+        float w = 330, h = st.CalcHeight(new GUIContent(msg), P(w - 32)) / S + 24;
+        Box(30, y, w, h, A(cInk, 0.88f), 18);
+        Label(46, y, w - 32, h, msg, 16, cCream);
     }
 
     void OnGUI()
     {
         Styles();
-        float W = Screen.width, H = Screen.height;
-        float top = H - Screen.safeArea.yMax + 20f;
-        float bottom = H - Screen.safeArea.y - U * 0.16f - 30f;
+        float H = Screen.height / S;                                   // screen height in design points
+        float top = (Screen.height - Screen.safeArea.yMax) / S + 12;   // under the notch
+        float bot = H - Screen.safeArea.y / S - 24;                    // above the home bar
+        float t = Time.time;
 
         switch (mode)
         {
             case Mode.Menu:
-                Shade(new Rect(0, 0, W, H), new Color(0.35f, 0.1f, 0.45f, 0.75f));
-                Text(H * 0.22f, "Doll Hunt", titleStyle, new Color(1f, 0.8f, 0.95f));
-                Text(H * 0.35f, "One player hides the doll, the other finds her with the camera", labelStyle, Color.white);
-                if (best > 0f) Text(H * 0.47f, "Best time: " + Mathf.CeilToInt(best) + " sec", labelStyle, new Color(1f, 0.9f, 0.4f));
-                Text(H * 0.55f, lidar ? "Your phone can hide the doll behind furniture" : "No LiDAR: the doll shows only when you are close",
-                    labelStyle, lidar ? new Color(0.5f, 1f, 0.6f) : new Color(1f, 0.8f, 0.5f));
-                if (!DollStore.Unlocked)
-                {
-                    int left = Mathf.Max(0, DollStore.FreeRounds - DollStore.RoundsPlayed);
-                    Text(H * 0.61f, left > 0 ? "Free rounds left: " + left : "Free rounds used", labelStyle, new Color(1f, 0.9f, 0.6f));
-                }
-                if (Button(H * 0.68f, "Hide the Doll", new Color(1f, 0.5f, 0.8f)))
+            {
+                FullBg();
+                Box(-90, top + 180, 320, 320, A(cPurple, 0.4f), 160);
+                Box(390 - 150, bot - 300, 260, 260, A(cPurple, 0.3f), 130);
+                SoundButton(top);
+                Label(0, top + 46, 390, 64, "Doll Hunt", 52, cTitle, true);
+                Label(0, top + 108, 390, 28, "Hide her. Find her. Giggle together.", 17, cSoft);
+                float bob = Mathf.Sin(t * 2.1f) * 6f;
+                float imgH = Mathf.Min(290, bot - top - 360);
+                Img(luluWave, 195 - imgH * 236f / 290f / 2f, top + 150 + bob, imgH * 236f / 290f, imgH);
+                float pillsY = top + 160 + imgH;
+                string a1 = best > 0f ? "Best time: " + Mathf.CeilToInt(best) + " sec" : null;
+                int left = Mathf.Max(0, DollStore.FreeRounds - DollStore.RoundsPlayed);
+                string a2 = DollStore.Unlocked ? null : left > 0 ? left + (left == 1 ? " free round left" : " free rounds left") : "Free rounds used";
+                float w1 = a1 != null ? PillWidth(a1) : 0, w2 = a2 != null ? PillWidth(a2) : 0;
+                float gap = (a1 != null && a2 != null) ? 10 : 0, x0 = 195 - (w1 + w2 + gap) / 2;
+                if (a1 != null) Pill(x0 + w1 / 2, pillsY, a1, A(Color.white, 0.12f), cCream);
+                if (a2 != null) Pill(x0 + w1 + gap + w2 / 2, pillsY, a2, A(cYellow, 0.18f), cYellowSoft);
+
+                if (BigButton(28, bot - 104, 334, 64, "Hide the Doll", cPink, cPinkDark, cInk))
                 {
                     if (DollStore.MustPay) { mode = Mode.Locked; break; }
                     mode = Mode.Hide;
                     ShowMsg("Walk around the room, then tap where you want to hide her", 4f);
                 }
+                string note = lidar ? "Your phone can hide her behind furniture" : "She appears when you get close";
+                var nst = St(14, false, TextAnchor.MiddleLeft, false);
+                float nw = nst.CalcSize(new GUIContent(note)).x / S;
+                Img(icCheck, 195 - (nw + 26) / 2, bot - 22, 18, 18, lidar ? cGreen : cYellowSoft);
+                Label(195 - (nw + 26) / 2 + 26, bot - 26, nw + 4, 26, note, 14, cMuted, false, TextAnchor.MiddleLeft);
                 break;
+            }
 
             case Mode.Locked:
-                Shade(new Rect(0, 0, W, H), new Color(0.35f, 0.1f, 0.45f, 0.9f));
-                Text(H * 0.2f, "Unlock Doll Hunt", titleStyle, new Color(1f, 0.8f, 0.95f));
-                Text(H * 0.34f, "You played your free rounds!\nUnlock the full game forever: unlimited rounds, one payment, no ads.", labelStyle, Color.white);
+            {
+                FullBg();
+                Box(-80, top + 70, 320, 320, A(cPurple, 0.45f), 160);
+                Img(luluWave, 195 - 70, top + 30 + Mathf.Sin(t * 2.1f) * 5f, 140, 172);
+                Label(0, top + 214, 390, 50, "Unlock Doll Hunt", 38, cTitle, true);
+                Label(30, top + 266, 330, 48, "You played your free rounds!\nKeep the fun going.", 17, cSoft);
+                string[] perks = { "Unlimited rounds", "One payment, yours forever", "No ads, ever" };
+                for (int i = 0; i < perks.Length; i++)
+                {
+                    float y = top + 336 + i * 40;
+                    Box(70, y, 28, 28, A(cGreen, 0.2f), 14);
+                    Img(icCheck, 75, y + 5, 18, 18, cGreen);
+                    Label(110, y, 240, 28, perks[i], 18, cCream, false, TextAnchor.MiddleLeft);
+                }
                 if (DollStore.Unlocked) { mode = Mode.Menu; break; }
-                if (DollStore.Busy) Text(H * 0.5f, "Please wait...", bigStyle, Color.white);
+                if (DollStore.Busy) Label(0, bot - 150, 390, 40, "Please wait...", 20, cCream);
                 else
                 {
-                    if (Button(H * 0.55f, "Unlock - " + DollStore.I.Price, new Color(0.4f, 0.9f, 0.5f)))
+                    if (BigButton(28, bot - 176, 334, 64, "Unlock - " + DollStore.I.Price, cPink, cPinkDark, cInk))
                     {
                         // parent gate: Apple asks for it before a purchase in a kids' app
                         gateA = Random.Range(3, 10); gateB = Random.Range(3, 10); gateAnswer = gateA + gateB;
-                        int correct = Random.Range(0, 3);
-                        int step = Random.Range(2, 5);
+                        int correct = Random.Range(0, 3), step = Random.Range(2, 5);
                         for (int i = 0; i < 3; i++) gateChoices[i] = gateAnswer + (i - correct) * step;
                         mode = Mode.Gate;
                     }
-                    if (Button(H * 0.68f, "Restore Purchase", Color.white, 0.6f)) DollStore.I.Restore();
+                    if (GUI.Button(new Rect(P(95), P(bot - 92), P(200), P(36)), GUIContent.none, GUIStyle.none)) DollStore.I.Restore();
+                    Label(95, bot - 92, 200, 36, "Restore Purchase", 15, cMuted);
                 }
-                if (Button(bottom, "Back", Color.white, 0.4f)) mode = Mode.Menu;
+                if (GhostButton(135, bot - 48, 120, 44, "Back", A(Color.white, 0.25f), cCream)) mode = Mode.Menu;
                 break;
+            }
 
             case Mode.Gate:
-                Shade(new Rect(0, 0, W, H), new Color(0.1f, 0.1f, 0.2f, 0.95f));
-                Text(H * 0.22f, "Grown-ups only", bigStyle, new Color(1f, 0.85f, 0.4f));
-                Text(H * 0.32f, "What is " + gateA + " + " + gateB + " ?", titleStyle, Color.white);
+            {
+                FullBg();
+                Label(0, top + 90, 390, 36, "Grown-ups only", 26, cYellow, true);
+                Label(30, top + 128, 330, 28, "Ask a grown-up to answer", 16, cMuted);
+                Label(0, top + 190, 390, 70, "What is " + gateA + " + " + gateB + " ?", 44, cCream, true);
                 for (int i = 0; i < 3; i++)
-                    if (Button(H * (0.48f + i * 0.11f), gateChoices[i].ToString(), new Color(0.7f, 0.85f, 1f), 0.5f))
+                    if (BigButton(95, top + 300 + i * 92, 200, 64, gateChoices[i].ToString(), cCream, Hex(0x9DB8FF), cInk))
                     {
                         mode = Mode.Locked;
                         if (gateChoices[i] == gateAnswer) DollStore.I.Buy();
                         else ShowMsg("Wrong answer", 2f);
                     }
-                if (Button(bottom, "Back", Color.white, 0.4f)) mode = Mode.Locked;
+                if (GhostButton(135, bot - 48, 120, 44, "Back", A(Color.white, 0.25f), cCream)) mode = Mode.Locked;
                 break;
+            }
 
             case Mode.Hide:
-                Shade(new Rect(0, 0, W, top + U * 0.2f), new Color(0, 0, 0, 0.4f));
-                Text(top + U * 0.08f, "Tap where you want to hide the doll", labelStyle, Color.white);
-                if (doll.gameObject.activeSelf && Button(bottom, "Done! Pass the phone", new Color(0.4f, 0.9f, 0.5f)))
+            {
+                var st = St(16, false);
+                string tip = doll.gameObject.activeSelf ? "Happy with this spot? Pass the phone!" : "Tap where you want to hide Lulu";
+                float h = st.CalcHeight(new GUIContent(tip), P(250)) / S + 22;
+                Box(20, top, 286, Mathf.Max(44, h), A(cInk, 0.8f), 22);
+                Label(38, top, 250, Mathf.Max(44, h), tip, 16, cCream);
+                SoundButton(top);
+                if (doll.gameObject.activeSelf && BigButton(28, bot - 124, 334, 64, "Done! Pass the phone", cPink, cPinkDark, cInk))
                 {
                     mode = Mode.Pass;
                     passTimer = PassTime;
                     ui.PlayOneShot(tickClip, 1f);
                 }
-                if (Button(bottom - U * 0.2f, "Back", Color.white, 0.4f)) ResetGame();
+                if (GhostButton(135, bot - 46, 120, 44, "Back", A(Color.white, 0.6f), cCream)) ResetGame();
                 break;
+            }
 
             case Mode.Pass:
-                // black screen so the seeker can't see where the doll is
-                Shade(new Rect(0, 0, W, H), Color.black);
-                Text(H * 0.35f, "Pass the phone to the seeker", bigStyle, Color.white);
-                Text(H * 0.5f, Mathf.CeilToInt(passTimer).ToString(), titleStyle, new Color(1f, 0.8f, 0.95f));
+            {
+                // dark screen so the seeker can't see where the doll is
+                FullBg();
+                Label(30, H * 0.28f, 330, 80, "Pass the phone\nto the seeker", 28, cCream, true);
+                float pulse = 1f + 0.05f * Mathf.Sin(t * 6f);
+                float d = 150 * pulse;
+                Box(195 - d / 2, H * 0.47f - d / 2 + 30, d, d, A(cPink, 0.2f), d / 2);
+                Box(195 - 60, H * 0.47f - 30, 120, 120, cPink, 60);
+                Label(0, H * 0.47f - 30, 390, 120, Mathf.CeilToInt(passTimer).ToString(), 64, cInk, true);
+                Label(30, H * 0.72f, 330, 30, "No peeking!", 18, cMuted);
                 break;
+            }
 
             case Mode.Seek:
-                Shade(new Rect(0, 0, W, top + U * 0.2f), new Color(0, 0, 0, 0.4f));
-                Text(top + U * 0.08f, "Time: " + Mathf.FloorToInt(seekTime), bigStyle, Color.white);
-                DrawHeat(bottom - U * 0.05f);
-                if (Button(bottom + U * 0.05f, "Give up", new Color(1f, 0.6f, 0.5f), 0.4f))
+            {
+                int secs = Mathf.FloorToInt(seekTime);
+                string tm = (secs / 60) + ":" + (secs % 60).ToString("00");
+                Box(20, top, 112, 44, A(cInk, 0.8f), 22);
+                Img(icTimer, 36, top + 12, 20, 20, cYellow);
+                Label(62, top, 64, 44, tm, 20, cCream, true, TextAnchor.MiddleLeft);
+                SoundButton(top);
+
+                if (bubbleT > 0f)
+                {
+                    bubbleT -= Time.deltaTime;
+                    float pop = Mathf.Clamp01((2.6f - bubbleT) * 6f);
+                    var bs = St(20, true, TextAnchor.MiddleCenter, false);
+                    float bw = Mathf.Min(350, bs.CalcSize(new GUIContent(bubbleText)).x / S + 44);
+                    float bw2 = bw * (0.9f + 0.1f * pop);
+                    Box(195 - bw2 / 2 + 2, top + 98 + 6, bw2, 52, A(Color.black, 0.18f), 24);
+                    Box(195 - bw2 / 2, top + 98, bw2, 52, A(cCream, Mathf.Min(1f, bubbleT * 2f)), 24);
+                    Label(195 - bw2 / 2, top + 98, bw2, 52, bubbleText, 20, A(cInk, Mathf.Min(1f, bubbleT * 2f)), true);
+                }
+
+                float d = Distance();
+                int lv = d < 1f ? 3 : d < 2.5f ? 2 : d < 4.5f ? 1 : 0;
+                float py = bot - 186;
+                Box(20, py, 350, 186, cPanel, 28);
+                Label(40, py + 16, 200, 36, levelWords[lv], 26, levelColors[lv], true, TextAnchor.MiddleLeft);
+                Label(190, py + 18, 160, 36, "Listen for her voice", 14, cMuted, false, TextAnchor.MiddleRight);
+                float segW = (310 - 18) / 4f;
+                for (int i = 0; i < 4; i++)
+                    Box(40 + i * (segW + 6), py + 66, segW, 14, i <= lv ? levelColors[i] : A(Color.white, 0.15f), 7);
+                Label(40, py + 86, 120, 20, "Far", 13, cMuted, false, TextAnchor.MiddleLeft);
+                Label(230, py + 86, 120, 20, "Right here!", 13, cMuted, false, TextAnchor.MiddleRight);
+                if (GhostButton(140, py + 124, 110, 44, "Give up", A(Color.white, 0.25f), cCream))
                 {
                     dollVisual.gameObject.SetActive(true);
                     DollStore.CountRound();
                     mode = Mode.Found;
                     foundAnim = 0f;
                     seekTime = -1f;
+                    newBest = false;
                 }
                 break;
+            }
 
             case Mode.Found:
-                Shade(new Rect(0, H * 0.55f, W, H * 0.45f), new Color(0.35f, 0.1f, 0.45f, 0.8f));
-                Text(H * 0.62f, seekTime < 0f ? "Here she is!" : "You found her!", titleStyle, new Color(1f, 0.85f, 0.4f));
-                if (seekTime >= 0f) Text(H * 0.72f, "in " + Mathf.CeilToInt(seekTime) + " sec", bigStyle, Color.white);
-                if (Button(bottom, "Play Again", new Color(1f, 0.5f, 0.8f))) ResetGame();
-                break;
-        }
-
-        if (msgTimer > 0f && mode != Mode.Pass)
-            Text(H * 0.42f, msg, labelStyle, Color.white);
-
-        // sound on / off (top corner, always there except on the black hand-over screen)
-        if (mode != Mode.Pass)
-        {
-            float bw = U * 0.34f, bh = U * 0.08f;
-            var o = GUI.backgroundColor;
-            GUI.backgroundColor = muted ? new Color(1f, 0.5f, 0.5f) : new Color(0.6f, 0.9f, 1f);
-            if (GUI.Button(new Rect(W - bw - 20f, top + U * 0.2f + 10f, bw, bh), Ar(muted ? "Sound: OFF" : "Sound: ON"), smallButton))
             {
-                muted = !muted;
-                AudioListener.volume = muted ? 0f : 1f;
-                PlayerPrefs.SetInt("dh_mute", muted ? 1 : 0);
-                PlayerPrefs.Save();
+                if (seekTime < 0f)
+                {
+                    // gave up: keep the camera view so they can see where she was
+                    float py = bot - 170;
+                    Box(20, py, 350, 170, cPanel, 28);
+                    Label(0, py + 18, 390, 44, "Here she is!", 32, cYellow, true);
+                    Label(0, py + 58, 390, 24, "Look where Lulu was hiding", 15, cMuted);
+                    if (BigButton(48, py + 92, 294, 58, "Play Again", cPink, cPinkDark, cInk)) ResetGame();
+                    break;
+                }
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, A(cBg, 0.94f), 0, 0);
+                // confetti
+                if (confetti != null)
+                    for (int i = 0; i < confetti.Length; i++)
+                    {
+                        var c = confetti[i];
+                        float y = ((c.y + foundAnim * c.z) % 1.1f) * H - 20;
+                        float x = c.x * 390 + Mathf.Sin(foundAnim * 2f + i) * 10;
+                        var piv = new Vector2(P(x + 5), P(y + 9));
+                        GUIUtility.RotateAroundPivot(c.w * foundAnim + i * 37, piv);
+                        Box(x, y, 10, 18, confettiColor[i], 3);
+                        GUI.matrix = Matrix4x4.identity;
+                    }
+                Label(0, top + 60, 390, 60, "You found her!", 46, cYellow, true);
+                Label(0, top + 120, 390, 30, "in " + Mathf.CeilToInt(seekTime) + " seconds", 20, cSoft);
+                float sw = Mathf.Sin(foundAnim * 7f) * 8f;
+                var pv = new Vector2(P(195), P(top + 180 + 240));
+                GUIUtility.RotateAroundPivot(sw, pv);
+                Img(luluCheer, 195 - 98, top + 180, 196, 240);
+                GUI.matrix = Matrix4x4.identity;
+                if (newBest) Pill(195, top + 440, "New best time!", A(cYellow, 0.18f), cYellowSoft, 16);
+                if (BigButton(28, bot - 72, 334, 64, "Play Again", cPink, cPinkDark, cInk)) ResetGame();
+                break;
             }
-            GUI.backgroundColor = o;
         }
-    }
 
-    // hot / cold bar
-    void DrawHeat(float y)
-    {
-        float d = Distance();
-        float heat = 1f - Mathf.Clamp01((d - 0.5f) / 5f);
-        string word = d < 1f ? "Very close!" : d < 2.5f ? "Close" : d < 4.5f ? "Getting closer" : "Far";
-        Color c = Color.Lerp(new Color(0.3f, 0.6f, 1f), new Color(1f, 0.25f, 0.15f), heat);
-        float w = Screen.width * 0.8f, h = U * 0.05f, x = (Screen.width - w) / 2f;
-        Shade(new Rect(x, y - h * 2.6f, w, h), new Color(0, 0, 0, 0.5f));
-        Shade(new Rect(x, y - h * 2.6f, w * Mathf.Max(0.05f, heat), h), c);
-        Text(y - h * 4.2f, word, bigStyle, c);
+        if (mode != Mode.Pass) Toast(H * 0.42f);
     }
 
     // ---------- Arabic text: join the letters and write right-to-left (Unity's simple text can't do it alone) ----------
