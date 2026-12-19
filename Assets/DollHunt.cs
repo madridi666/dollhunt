@@ -1,4 +1,4 @@
-// وين الدمية؟ (Doll Hunt) - v1: one phone, pass-and-play.
+// وين الدمية؟ (Doll Hunt) - v1.1 (real occlusion, no pink doll, near/far): one phone, pass-and-play.
 // The hider scans the room, taps a spot to hide the doll, then hands the phone over.
 // The seeker searches with the camera. On LiDAR devices (iPhone/iPad Pro) the doll is truly hidden
 // behind furniture (real occlusion). Other devices: the doll only shows up when you are very close
@@ -70,6 +70,8 @@ public class DollHunt : MonoBehaviour
 
         if (cam != null)
         {
+            // the occlusion manager is placed on the camera in the editor (DollSetup), so the
+            // camera background knows it from the start; adding it here is only a fallback
             occlusion = cam.GetComponent<AROcclusionManager>();
             if (occlusion == null) occlusion = cam.gameObject.AddComponent<AROcclusionManager>();
             occlusion.requestedEnvironmentDepthMode = EnvironmentDepthMode.Best;
@@ -112,11 +114,18 @@ public class DollHunt : MonoBehaviour
     // =====================================================================
     // The doll (made of simple shapes: a cute girl doll with a pink dress)
     // =====================================================================
+    static Material baseMat;
     Material Mat(Color c)
     {
-        var tmp = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        var m = new Material(tmp.GetComponent<Renderer>().sharedMaterial);
-        Destroy(tmp);
+        // a real material file in Resources keeps its shader in the iPhone build (no pink doll)
+        if (baseMat == null) baseMat = Resources.Load<Material>("DollBase");
+        if (baseMat == null)
+        {
+            var tmp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            baseMat = tmp.GetComponent<Renderer>().sharedMaterial;
+            Destroy(tmp);
+        }
+        var m = new Material(baseMat);
         m.color = c;
         if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
         if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.35f);
@@ -470,7 +479,7 @@ public class DollHunt : MonoBehaviour
     {
         float d = Distance();
         float heat = 1f - Mathf.Clamp01((d - 0.5f) / 5f);
-        string word = d < 1f ? "حار جداً!" : d < 2.5f ? "حار" : d < 4.5f ? "دافي" : "بارد";
+        string word = d < 1f ? "قريب جداً!" : d < 2.5f ? "قريب" : d < 4.5f ? "بعيد شوي" : "بعيد";
         Color c = Color.Lerp(new Color(0.3f, 0.6f, 1f), new Color(1f, 0.25f, 0.15f), heat);
         float w = Screen.width * 0.8f, h = U * 0.05f, x = (Screen.width - w) / 2f;
         Shade(new Rect(x, y - h * 2.6f, w, h), new Color(0, 0, 0, 0.5f));
