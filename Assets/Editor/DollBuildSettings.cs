@@ -19,7 +19,6 @@ public class DollBuildSettings : IPreprocessBuildWithReport
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, "com.faisalalshamsi.dollhunt");
         PlayerSettings.iOS.cameraUsageDescription = "اللعبة تستخدم الكاميرا عشان تخبي الدمية وتدور عليها في البيت";
         PlayerSettings.iOS.targetOSVersionString = "15.0";
-        PlayerSettings.iOS.requiresARKitSupport = true;
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
     }
 }
