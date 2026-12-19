@@ -193,6 +193,7 @@ public class DollHunt : MonoBehaviour
         // "I'm here!" comes a little from the doll's side (left/right); its loudness is set
         // by hand from the distance, so the 3D fall-off is kept out of the way
         dollVoice.spatialBlend = 0.5f;
+        dollVoice.pitch = 1.3f;   // higher and a bit faster: the recorded woman's voice sounds like a little girl
         dollVoice.rolloffMode = AudioRolloffMode.Linear;
         dollVoice.minDistance = 20f;
         dollVoice.maxDistance = 30f;
