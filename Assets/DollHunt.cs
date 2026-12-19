@@ -1,4 +1,4 @@
-// وين الدمية؟ (Doll Hunt) - v1.1 (real occlusion, no pink doll, near/far): one phone, pass-and-play.
+// وين الدمية؟ (Doll Hunt) - v1.4 (all English): one phone, pass-and-play.
 // The hider scans the room, taps a spot to hide the doll, then hands the phone over.
 // The seeker searches with the camera. On LiDAR devices (iPhone/iPad Pro) the doll is truly hidden
 // behind furniture (real occlusion). Other devices: the doll only shows up when you are very close
@@ -40,21 +40,27 @@ public class DollHunt : MonoBehaviour
     Collider dollCollider;
     AudioSource dollVoice, ui;
     AudioClip giggleClip, foundClip, placeClip, tickClip;
+    AudioClip[] voiceLines;   // 0 far away, 1 getting closer, 2 very close, 3 right here
+    int lastLevel = -1;
+    float lastVoice;
+    bool muted;
 
     float passTimer, seekTime, best, nextBuzz, nextGiggle, foundAnim;
     bool lidar;
     string msg = "";
     float msgTimer;
 
-    GUIStyle bigStyle, titleStyle, labelStyle, buttonStyle;
+    GUIStyle bigStyle, titleStyle, labelStyle, buttonStyle, smallButton;
 
     // =====================================================================
     void Awake()
     {
         Application.targetFrameRate = 60;
         Screen.orientation = ScreenOrientation.Portrait;
-        arMode = Application.isMobilePlatform ? 2 : 0;
+        arMode = 0;   // the game is all English now
         best = PlayerPrefs.GetFloat("dh_best", 0f);
+        muted = PlayerPrefs.GetInt("dh_mute", 0) == 1;
+        AudioListener.volume = muted ? 0f : 1f;
     }
 
     void Start()
@@ -184,10 +190,12 @@ public class DollHunt : MonoBehaviour
         dollCollider = box;
 
         dollVoice = doll.gameObject.AddComponent<AudioSource>();
-        dollVoice.spatialBlend = 1f;          // the giggle comes from where the doll is
+        // "I'm here!" comes a little from the doll's side (left/right); its loudness is set
+        // by hand from the distance, so the 3D fall-off is kept out of the way
+        dollVoice.spatialBlend = 0.5f;
         dollVoice.rolloffMode = AudioRolloffMode.Linear;
-        dollVoice.minDistance = 0.5f;
-        dollVoice.maxDistance = 8f;
+        dollVoice.minDistance = 20f;
+        dollVoice.maxDistance = 30f;
         doll.gameObject.SetActive(false);
     }
 
@@ -197,6 +205,7 @@ public class DollHunt : MonoBehaviour
     void MakeAudio()
     {
         ui = gameObject.AddComponent<AudioSource>();
+        LoadVoices();
         const float TAU = Mathf.PI * 2f;
         // giggle: three quick rising "hee" notes
         giggleClip = Clip(0.6f, t =>
@@ -213,6 +222,27 @@ public class DollHunt : MonoBehaviour
         });
         placeClip = Clip(0.25f, t => Mathf.Sin(TAU * (500f + 800f * t) * t) * Mathf.Exp(-t * 10f) * 0.6f);
         tickClip = Clip(0.08f, t => Mathf.Sin(TAU * 1000f * t) * Mathf.Exp(-t * 50f) * 0.7f);
+    }
+
+    // one recorded file (Resources/DollVoices) holds the 4 sentences back to back; cut it in 4
+    void LoadVoices()
+    {
+        var all = Resources.Load<AudioClip>("DollVoices");
+        if (all == null || all.loadState == AudioDataLoadState.Failed) return;
+        float[] starts = { 0f, 1.959184f, 3.84f, 5.564082f, all.length };
+        int ch = all.channels, hz = all.frequency;
+        var data = new float[all.samples * ch];
+        if (!all.GetData(data, 0)) return;
+        voiceLines = new AudioClip[4];
+        for (int i = 0; i < 4; i++)
+        {
+            int a = Mathf.Clamp(Mathf.RoundToInt(starts[i] * hz), 0, all.samples);
+            int b = Mathf.Clamp(Mathf.RoundToInt(starts[i + 1] * hz), a + 1, all.samples);
+            var part = new float[(b - a) * ch];
+            System.Array.Copy(data, a * ch, part, 0, part.Length);
+            voiceLines[i] = AudioClip.Create("line" + i, b - a, ch, hz, false);
+            voiceLines[i].SetData(part, 0);
+        }
     }
 
     AudioClip Clip(float len, System.Func<float, float> f)
@@ -271,7 +301,7 @@ public class DollHunt : MonoBehaviour
         if (tap.Value.y < Screen.height * 0.2f) return;
         if (!raycaster.Raycast(tap.Value, hits, TrackableType.PlaneWithinPolygon | TrackableType.PlaneEstimated | TrackableType.FeaturePoint))
         {
-            ShowMsg("حرّك الجوال شوي عشان يتعرف على المكان");
+            ShowMsg("Move the phone around slowly so it can see the room");
             return;
         }
         Pose pose = hits[0].pose;
@@ -286,7 +316,7 @@ public class DollHunt : MonoBehaviour
         doll.gameObject.SetActive(true);
         doll.gameObject.AddComponent<ARAnchor>();    // keeps the doll glued to that real spot
         ui.PlayOneShot(placeClip, 0.8f);
-        ShowMsg("هنا الدمية! تقدر تغير مكانها بلمسة ثانية");
+        ShowMsg("Doll hidden! Tap again to move her");
     }
 
     void StartSeek()
@@ -296,7 +326,8 @@ public class DollHunt : MonoBehaviour
         seekTime = 0f;
         nextBuzz = Time.time + 1f;
         nextGiggle = Time.time + 3f;
-        ShowMsg("دوّر على الدمية!", 2.5f);
+        lastLevel = -1;
+        ShowMsg("Find the doll!", 2.5f);
     }
 
     void UpdateSeek(Vector2? tap)
@@ -316,17 +347,26 @@ public class DollHunt : MonoBehaviour
             nextBuzz = Time.time + gap;
             if (d < 4f) Buzz();
         }
-        if (Time.time > nextGiggle)
+        // the doll talks: the sentence changes with the distance (same steps as the bar),
+        // and her voice gets louder as you get closer
+        int level = d < 1f ? 3 : d < 2.5f ? 2 : d < 4.5f ? 1 : 0;
+        bool changed = level != lastLevel && Time.time - lastVoice > 2f;
+        if (Time.time > nextGiggle || changed)
         {
-            nextGiggle = Time.time + Random.Range(4f, 7f);
-            dollVoice.PlayOneShot(giggleClip, 1f);
+            float far = Mathf.Clamp01((d - 0.5f) / 5f);
+            float vol = Mathf.Lerp(1f, 0.25f, far);
+            nextGiggle = Time.time + Mathf.Lerp(3f, 5f, far) + Random.Range(0f, 1f);
+            lastLevel = level;
+            lastVoice = Time.time;
+            if (voiceLines != null) dollVoice.PlayOneShot(voiceLines[level], vol);
+            else dollVoice.PlayOneShot(giggleClip, vol * 0.4f);
         }
 
         if (tap == null || cam == null) return;
         Ray r = cam.ScreenPointToRay(tap.Value);
         if (dollCollider.Raycast(r, out RaycastHit hit, 10f))
         {
-            if (d > FindDistance) { ShowMsg("قرّب أكثر!"); return; }
+            if (d > FindDistance) { ShowMsg("Get closer!"); return; }
             Found();
         }
     }
@@ -377,6 +417,7 @@ public class DollHunt : MonoBehaviour
         titleStyle = new GUIStyle(bigStyle) { fontSize = Mathf.RoundToInt(U * 0.13f) };
         labelStyle = new GUIStyle(bigStyle) { fontSize = Mathf.RoundToInt(U * 0.05f) };
         buttonStyle = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(U * 0.065f), fontStyle = FontStyle.Bold };
+        smallButton = new GUIStyle(buttonStyle) { fontSize = Mathf.RoundToInt(U * 0.04f) };
     }
 
     void Shade(Rect r, Color c)
@@ -418,42 +459,42 @@ public class DollHunt : MonoBehaviour
         {
             case Mode.Menu:
                 Shade(new Rect(0, 0, W, H), new Color(0.35f, 0.1f, 0.45f, 0.75f));
-                Text(H * 0.22f, "وين الدمية؟", titleStyle, new Color(1f, 0.8f, 0.95f));
-                Text(H * 0.35f, "واحد يخبّي الدمية في البيت، والثاني يدوّر عليها بالكاميرا", labelStyle, Color.white);
-                if (best > 0f) Text(H * 0.47f, "أسرع وقت: " + Mathf.CeilToInt(best) + " ثانية", labelStyle, new Color(1f, 0.9f, 0.4f));
-                Text(H * 0.55f, lidar ? "جهازك يدعم الإخفاء الحقيقي ورا الأثاث" : "جهازك بدون LiDAR: الدمية تبان بس إذا قربت منها",
+                Text(H * 0.22f, "Doll Hunt", titleStyle, new Color(1f, 0.8f, 0.95f));
+                Text(H * 0.35f, "One player hides the doll, the other finds her with the camera", labelStyle, Color.white);
+                if (best > 0f) Text(H * 0.47f, "Best time: " + Mathf.CeilToInt(best) + " sec", labelStyle, new Color(1f, 0.9f, 0.4f));
+                Text(H * 0.55f, lidar ? "Your phone can hide the doll behind furniture" : "No LiDAR: the doll shows only when you are close",
                     labelStyle, lidar ? new Color(0.5f, 1f, 0.6f) : new Color(1f, 0.8f, 0.5f));
-                if (Button(H * 0.68f, "خبّي الدمية", new Color(1f, 0.5f, 0.8f)))
+                if (Button(H * 0.68f, "Hide the Doll", new Color(1f, 0.5f, 0.8f)))
                 {
                     mode = Mode.Hide;
-                    ShowMsg("امشِ بالجوال في الغرفة، وبعدين المس المكان اللي تبي تخبي فيه", 4f);
+                    ShowMsg("Walk around the room, then tap where you want to hide her", 4f);
                 }
                 break;
 
             case Mode.Hide:
                 Shade(new Rect(0, 0, W, top + U * 0.2f), new Color(0, 0, 0, 0.4f));
-                Text(top + U * 0.08f, "المس المكان اللي تبي تخبي فيه الدمية", labelStyle, Color.white);
-                if (doll.gameObject.activeSelf && Button(bottom, "خلاص، سلّم الجوال", new Color(0.4f, 0.9f, 0.5f)))
+                Text(top + U * 0.08f, "Tap where you want to hide the doll", labelStyle, Color.white);
+                if (doll.gameObject.activeSelf && Button(bottom, "Done! Pass the phone", new Color(0.4f, 0.9f, 0.5f)))
                 {
                     mode = Mode.Pass;
                     passTimer = PassTime;
                     ui.PlayOneShot(tickClip, 1f);
                 }
-                if (Button(bottom - U * 0.2f, "رجوع", Color.white, 0.4f)) ResetGame();
+                if (Button(bottom - U * 0.2f, "Back", Color.white, 0.4f)) ResetGame();
                 break;
 
             case Mode.Pass:
                 // black screen so the seeker can't see where the doll is
                 Shade(new Rect(0, 0, W, H), Color.black);
-                Text(H * 0.35f, "سلّم الجوال للي بيدوّر", bigStyle, Color.white);
+                Text(H * 0.35f, "Pass the phone to the seeker", bigStyle, Color.white);
                 Text(H * 0.5f, Mathf.CeilToInt(passTimer).ToString(), titleStyle, new Color(1f, 0.8f, 0.95f));
                 break;
 
             case Mode.Seek:
                 Shade(new Rect(0, 0, W, top + U * 0.2f), new Color(0, 0, 0, 0.4f));
-                Text(top + U * 0.08f, "الوقت: " + Mathf.FloorToInt(seekTime), bigStyle, Color.white);
+                Text(top + U * 0.08f, "Time: " + Mathf.FloorToInt(seekTime), bigStyle, Color.white);
                 DrawHeat(bottom - U * 0.05f);
-                if (Button(bottom + U * 0.05f, "استسلم", new Color(1f, 0.6f, 0.5f), 0.4f))
+                if (Button(bottom + U * 0.05f, "Give up", new Color(1f, 0.6f, 0.5f), 0.4f))
                 {
                     dollVisual.gameObject.SetActive(true);
                     mode = Mode.Found;
@@ -464,14 +505,30 @@ public class DollHunt : MonoBehaviour
 
             case Mode.Found:
                 Shade(new Rect(0, H * 0.55f, W, H * 0.45f), new Color(0.35f, 0.1f, 0.45f, 0.8f));
-                Text(H * 0.62f, seekTime < 0f ? "هذي مكانها!" : "لقيتها!", titleStyle, new Color(1f, 0.85f, 0.4f));
-                if (seekTime >= 0f) Text(H * 0.72f, "في " + Mathf.CeilToInt(seekTime) + " ثانية", bigStyle, Color.white);
-                if (Button(bottom, "جولة جديدة", new Color(1f, 0.5f, 0.8f))) ResetGame();
+                Text(H * 0.62f, seekTime < 0f ? "Here she is!" : "You found her!", titleStyle, new Color(1f, 0.85f, 0.4f));
+                if (seekTime >= 0f) Text(H * 0.72f, "in " + Mathf.CeilToInt(seekTime) + " sec", bigStyle, Color.white);
+                if (Button(bottom, "Play Again", new Color(1f, 0.5f, 0.8f))) ResetGame();
                 break;
         }
 
         if (msgTimer > 0f && mode != Mode.Pass)
             Text(H * 0.42f, msg, labelStyle, Color.white);
+
+        // sound on / off (top corner, always there except on the black hand-over screen)
+        if (mode != Mode.Pass)
+        {
+            float bw = U * 0.34f, bh = U * 0.08f;
+            var o = GUI.backgroundColor;
+            GUI.backgroundColor = muted ? new Color(1f, 0.5f, 0.5f) : new Color(0.6f, 0.9f, 1f);
+            if (GUI.Button(new Rect(W - bw - 20f, top + U * 0.2f + 10f, bw, bh), Ar(muted ? "Sound: OFF" : "Sound: ON"), smallButton))
+            {
+                muted = !muted;
+                AudioListener.volume = muted ? 0f : 1f;
+                PlayerPrefs.SetInt("dh_mute", muted ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+            GUI.backgroundColor = o;
+        }
     }
 
     // hot / cold bar
@@ -479,7 +536,7 @@ public class DollHunt : MonoBehaviour
     {
         float d = Distance();
         float heat = 1f - Mathf.Clamp01((d - 0.5f) / 5f);
-        string word = d < 1f ? "قريب جداً!" : d < 2.5f ? "قريب" : d < 4.5f ? "بعيد شوي" : "بعيد";
+        string word = d < 1f ? "Very close!" : d < 2.5f ? "Close" : d < 4.5f ? "Getting closer" : "Far";
         Color c = Color.Lerp(new Color(0.3f, 0.6f, 1f), new Color(1f, 0.25f, 0.15f), heat);
         float w = Screen.width * 0.8f, h = U * 0.05f, x = (Screen.width - w) / 2f;
         Shade(new Rect(x, y - h * 2.6f, w, h), new Color(0, 0, 0, 0.5f));

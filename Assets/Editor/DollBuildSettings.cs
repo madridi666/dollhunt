@@ -14,10 +14,10 @@ public class DollBuildSettings : IPreprocessBuildWithReport
 
     public static void Apply()
     {
-        PlayerSettings.productName = "وين الدمية";
+        PlayerSettings.productName = "Doll Hunt";
         PlayerSettings.companyName = "Faisal Alshamsi";
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, "com.faisalalshamsi.dollhunt");
-        PlayerSettings.iOS.cameraUsageDescription = "اللعبة تستخدم الكاميرا عشان تخبي الدمية وتدور عليها في البيت";
+        PlayerSettings.iOS.cameraUsageDescription = "The camera is used to hide the doll in your home and find her.";
         PlayerSettings.iOS.targetOSVersionString = "15.0";
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
     }
