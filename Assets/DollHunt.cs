@@ -1,4 +1,4 @@
-// وين الدمية؟ (Doll Hunt) - v1.6 (new look: Fredoka font, Lulu, bright blue/yellow, confetti): one phone, pass-and-play.
+// وين الدمية؟ (Doll Hunt) - v1.6 (new look: Fredoka font, Lulu, bright blue/green, pink doll, confetti): one phone, pass-and-play.
 // The hider scans the room, taps a spot to hide the doll, then hands the phone over.
 // The seeker searches with the camera. On LiDAR devices (iPhone/iPad Pro) the doll is truly hidden
 // behind furniture (real occlusion). Other devices: the doll only shows up when you are very close
@@ -161,7 +161,7 @@ public class DollHunt : MonoBehaviour
         float k = DollHeight / 1f;   // build 1 unit tall, then scale
         dollVisual.localScale = Vector3.one * k;
 
-        var dress = Mat(Hex(0xFF4D5E));
+        var dress = Mat(Hex(0xFF7EB6));
         var skin = Mat(Hex(0xF6C9A8));
         var hair = Mat(Hex(0x8A4B2F));
         var clip = Mat(Hex(0xFFD23F));
@@ -421,12 +421,12 @@ public class DollHunt : MonoBehaviour
     // (Fredoka font, deep purple, pink buttons, Lulu the doll). Sizes are in design points:
     // the design is 390 points wide, P() turns them into real pixels for this phone.
     // =====================================================================
-    // bright and fun: vivid blue, sunny yellow buttons, orange and red for "hot"
-    static readonly Color cBg = Hex(0x1450F0), cInk = Hex(0x14163A), cPink = Hex(0xFFC93C), cPinkDark = Hex(0xD99100),
-        cTitle = Color.white, cSoft = Hex(0xDDE8FF), cMuted = Hex(0xC5D6FF), cCream = Hex(0xFFFFFF),
-        cYellow = Hex(0xFFE14D), cYellowSoft = Hex(0xFFE98A), cGreen = Hex(0x3DDC84),
-        cPurple = Hex(0x22C3FF), cBlob2 = Hex(0xFF7A1A), cPanel = new Color(0.047f, 0.078f, 0.275f, 0.88f);
-    static readonly Color[] levelColors = { Hex(0x4FC3FF), Hex(0x3DDC84), Hex(0xFF9F1C), Hex(0xFF3D5A) };
+    // simple, clear colours: blue background, green buttons, red for "hot" (the doll stays pink)
+    static readonly Color cBg = Hex(0x1E88E5), cInk = Hex(0x102A43), cPink = Hex(0x2ECC71), cPinkDark = Hex(0x1E9E55),
+        cTitle = Color.white, cSoft = Hex(0xE3F2FD), cMuted = Hex(0xD6EAFB), cCream = Hex(0xFFFFFF),
+        cYellow = Color.white, cYellowSoft = Hex(0xFFFFFF), cGreen = Hex(0x2ECC71),
+        cPurple = Hex(0x64B5F6), cBlob2 = Hex(0x64B5F6), cPanel = new Color(0.063f, 0.165f, 0.263f, 0.9f);
+    static readonly Color[] levelColors = { Hex(0x64B5F6), Hex(0x2ECC71), Hex(0xFFA726), Hex(0xFF4757) };
     static readonly string[] levelWords = { "Far", "Getting closer", "Close", "Very close!" };
     static readonly string[] voiceTexts = { "\u201CI'm far away!\u201D", "\u201CYou're getting closer!\u201D", "\u201CYou're very close!\u201D", "\u201CI'm right here!\u201D" };
 
@@ -456,7 +456,7 @@ public class DollHunt : MonoBehaviour
         icTimer = Resources.Load<Texture2D>("IconTimer");
         icCheck = Resources.Load<Texture2D>("IconCheck");
         bigStyle = new GUIStyle(GUI.skin.label);   // marks "loaded"
-        var cols = new[] { cPink, Hex(0xFF3D5A), cGreen, Hex(0x4FC3FF), Hex(0xFF9F1C) };
+        var cols = new[] { Hex(0xFF7EB6), Hex(0xFF4757), cGreen, Color.white, Hex(0xFFD23F) };
         confetti = new Vector4[40]; confettiColor = new Color[40];
         for (int i = 0; i < 40; i++)
         {
@@ -559,7 +559,7 @@ public class DollHunt : MonoBehaviour
 
     void SoundButton(float topY)
     {
-        if (RoundIcon(390 - 24 - 44, topY, 44, muted ? icSoundOff : icSoundOn, muted ? A(Hex(0xFF3D5A), 0.95f) : A(cInk, 0.35f)))
+        if (RoundIcon(390 - 24 - 44, topY, 44, muted ? icSoundOff : icSoundOn, muted ? A(Hex(0xFF4757), 0.95f) : A(cInk, 0.35f)))
         {
             muted = !muted;
             AudioListener.volume = muted ? 0f : 1f;
@@ -604,8 +604,8 @@ public class DollHunt : MonoBehaviour
                 string a2 = DollStore.Unlocked ? null : left > 0 ? left + (left == 1 ? " free round left" : " free rounds left") : "Free rounds used";
                 float w1 = a1 != null ? PillWidth(a1) : 0, w2 = a2 != null ? PillWidth(a2) : 0;
                 float gap = (a1 != null && a2 != null) ? 10 : 0, x0 = 195 - (w1 + w2 + gap) / 2;
-                if (a1 != null) Pill(x0 + w1 / 2, pillsY, a1, A(Color.white, 0.12f), cCream);
-                if (a2 != null) Pill(x0 + w1 + gap + w2 / 2, pillsY, a2, A(cYellow, 0.18f), cYellowSoft);
+                if (a1 != null) Pill(x0 + w1 / 2, pillsY, a1, A(cInk, 0.4f), cCream);
+                if (a2 != null) Pill(x0 + w1 + gap + w2 / 2, pillsY, a2, A(cInk, 0.4f), Color.white);
 
                 if (BigButton(28, bot - 104, 334, 64, "Hide the Doll", cPink, cPinkDark, cInk))
                 {
@@ -662,7 +662,7 @@ public class DollHunt : MonoBehaviour
                 Label(30, top + 128, 330, 28, "Ask a grown-up to answer", 16, cMuted);
                 Label(0, top + 190, 390, 70, "What is " + gateA + " + " + gateB + " ?", 44, cCream, true);
                 for (int i = 0; i < 3; i++)
-                    if (BigButton(95, top + 300 + i * 92, 200, 64, gateChoices[i].ToString(), cCream, Hex(0x9DB8FF), cInk))
+                    if (BigButton(95, top + 300 + i * 92, 200, 64, gateChoices[i].ToString(), cCream, Hex(0xBBDEFB), cInk))
                     {
                         mode = Mode.Locked;
                         if (gateChoices[i] == gateAnswer) DollStore.I.Buy();
@@ -780,7 +780,7 @@ public class DollHunt : MonoBehaviour
                 GUIUtility.RotateAroundPivot(sw, pv);
                 Img(luluCheer, 195 - 98, top + 180, 196, 240);
                 GUI.matrix = Matrix4x4.identity;
-                if (newBest) Pill(195, top + 440, "New best time!", A(cYellow, 0.18f), cYellowSoft, 16);
+                if (newBest) Pill(195, top + 440, "New best time!", A(cInk, 0.4f), Color.white, 16);
                 if (BigButton(28, bot - 72, 334, 64, "Play Again", cPink, cPinkDark, cInk)) ResetGame();
                 break;
             }
