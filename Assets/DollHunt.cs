@@ -1,4 +1,4 @@
-// وين الدمية؟ (Doll Hunt) - v1.6 (new look: Fredoka font, Lulu, bright blue/green, pink doll, confetti): one phone, pass-and-play.
+// وين الدمية؟ (Doll Hunt) - v1.8 (animated intro; hints step by step; 3-minute rounds) (new look: Fredoka font, Lulu, bright blue/green, pink doll, confetti): one phone, pass-and-play.
 // The hider scans the room, taps a spot to hide the doll, then hands the phone over.
 // The seeker searches with the camera. On LiDAR devices (iPhone/iPad Pro) the doll is truly hidden
 // behind furniture (real occlusion). Other devices: the doll only shows up when you are very close
@@ -27,9 +27,11 @@ public class DollHunt : MonoBehaviour
     const float PassTime = 5f;           // black screen while the phone is handed over
     const float DollHeight = 0.28f;      // a small doll, about 28 cm
 
-    enum Mode { Menu, Hide, Pass, Seek, Found, Locked, Gate }
+    enum Mode { Intro, Menu, Hide, Pass, Seek, Found, Locked, Gate }
     int gateA, gateB, gateAnswer; int[] gateChoices = new int[3];
-    Mode mode = Mode.Menu;
+    Mode mode = Mode.Intro;   // the game opens with a short animated intro
+    float introT;
+    int introStep;
 
     Camera cam;
     ARRaycastManager raycaster;
@@ -327,8 +329,30 @@ public class DollHunt : MonoBehaviour
         ShowMsg("Doll hidden! Tap again to move her");
     }
 
+    // hints come step by step, so the child really has to search first
+    const float VoiceAfter = 30f, BarAfter = 60f, GiveUpAfter = 120f, TimeLimit = 180f, HintPenalty = 10f, HintLength = 8f;
+    float hintUntil = -1f;      // a hint shows the voice and the bar until this seekTime
+    bool timeUp;
+    bool HintOn => seekTime < hintUntil;
+    bool VoiceOn => seekTime >= VoiceAfter || HintOn;
+    bool BarOn => seekTime >= BarAfter || HintOn;
+
+    void GiveUp(bool byTime)
+    {
+        dollVisual.gameObject.SetActive(true);
+        DollStore.CountRound();
+        mode = Mode.Found;
+        foundAnim = 0f;
+        seekTime = -1f;
+        newBest = false;
+        timeUp = byTime;
+        if (byTime) ui.PlayOneShot(tickClip, 1f);
+    }
+
     void StartSeek()
     {
+        hintUntil = -1f;
+        timeUp = false;
         mode = Mode.Seek;
         ShowPlanes(false);
         seekTime = 0f;
@@ -342,6 +366,7 @@ public class DollHunt : MonoBehaviour
     {
         seekTime += Time.deltaTime;
         ShowPlanes(false);
+        if (seekTime >= TimeLimit) { GiveUp(true); return; }
         float d = Distance();
 
         // without LiDAR the doll can't hide behind furniture, so it only shows up very close
@@ -353,13 +378,23 @@ public class DollHunt : MonoBehaviour
         {
             float gap = Mathf.Lerp(0.25f, 2.5f, Mathf.Clamp01((d - 0.5f) / 5f));
             nextBuzz = Time.time + gap;
-            if (d < 4f) Buzz();
+            if (d < 4f && VoiceOn) Buzz();
         }
         // the doll talks: the sentence changes with the distance (same steps as the bar),
         // and her voice gets louder as you get closer
         int level = d < 1f ? 3 : d < 2.5f ? 2 : d < 4.5f ? 1 : 0;
         bool changed = level != lastLevel && Time.time - lastVoice > 2f;
-        if (Time.time > nextGiggle || changed)
+        if (!VoiceOn)
+        {
+            // before the hints start: only a little giggle now and then, so they know she's there
+            if (Time.time > nextGiggle)
+            {
+                nextGiggle = Time.time + Random.Range(10f, 14f);
+                dollVoice.PlayOneShot(giggleClip, 0.25f);
+            }
+            lastLevel = -1;
+        }
+        else if (Time.time > nextGiggle || changed)
         {
             float far = Mathf.Clamp01((d - 0.5f) / 5f);
             float vol = Mathf.Lerp(1f, 0.25f, far);
@@ -429,6 +464,9 @@ public class DollHunt : MonoBehaviour
     static readonly Color[] levelColors = { Hex(0x64B5F6), Hex(0x2ECC71), Hex(0xFFA726), Hex(0xFF4757) };
     static readonly string[] levelWords = { "Far", "Getting closer", "Close", "Very close!" };
     static readonly string[] voiceTexts = { "\u201CI'm far away!\u201D", "\u201CYou're getting closer!\u201D", "\u201CYou're very close!\u201D", "\u201CI'm right here!\u201D" };
+
+    // ease-out with a little overshoot, for things that pop into place
+    static float Back(float x) { float c = 1.7f; x -= 1f; return 1f + (c + 1f) * x * x * x + c * x * x; }
 
     static Color Hex(int h) => new Color(((h >> 16) & 255) / 255f, ((h >> 8) & 255) / 255f, (h & 255) / 255f);
     static Color A(Color c, float a) { c.a = a; return c; }
@@ -591,6 +629,77 @@ public class DollHunt : MonoBehaviour
 
         switch (mode)
         {
+            case Mode.Intro:
+            {
+                // ~4.5 s: Lulu runs in, dives behind the sofa, the magnifier comes looking,
+                // and the title drops in. A tap skips it. It ends on the exact home-screen layout.
+                introT += Time.deltaTime;
+                float it = introT;
+                FullBg();
+                float sceneY = Mathf.Max(top + 310, H * 0.42f);
+                {
+                    var piv = new Vector2(P(195), P(sceneY));
+                    GUIUtility.RotateAroundPivot(t * 8f, piv);
+                    float rs = Mathf.SmoothStep(0.3f, 1f, Mathf.Clamp01(it / 0.8f));
+                    Img(texRays, 195 - 520 * rs, sceneY - 520 * rs, 1040 * rs, 1040 * rs);
+                    GUI.matrix = Matrix4x4.identity;
+                }
+                // sofa slides up from the bottom (0.3 - 0.9 s)
+                float sofaK = Back(Mathf.Clamp01((it - 0.3f) / 0.6f));
+                float sofaY = Mathf.LerpUnclamped(H + 40, sceneY, sofaK);
+                // Lulu runs in from the left (0 - 1.4 s), hops, then dives behind the sofa (1.4 - 1.9 s)
+                if (it < 1.9f)
+                {
+                    float run = Mathf.SmoothStep(0, 1, Mathf.Clamp01(it / 1.3f));
+                    float lx = Mathf.Lerp(-200, 195 - 75, run);
+                    float hop = Mathf.Abs(Mathf.Sin(it * 11f)) * 18f * (1f - run * 0.6f);
+                    float dive = Mathf.SmoothStep(0, 1, Mathf.Clamp01((it - 1.4f) / 0.5f));
+                    float ly = sceneY - 150 - hop + dive * 170;
+                    Img(luluWave, lx, ly, 150, 185);
+                    if (introStep == 0) { introStep = 1; dollVoice.PlayOneShot(giggleClip, 0.5f); }
+                }
+                else
+                {
+                    if (introStep == 1) { introStep = 2; ui.PlayOneShot(placeClip, 0.9f); }
+                    // after hiding, she peeks once
+                    float pk = Mathf.Clamp01((it - 2.3f) / 0.25f) * (1f - Mathf.Clamp01((it - 3.3f) / 0.3f));
+                    Img(texPeek, 195 - 80, Mathf.Lerp(sceneY - 22, sceneY - 128, Mathf.SmoothStep(0, 1, pk)), 160, 150);
+                }
+                Img(texSofa, 45, sofaY, 300, 160);
+                // magnifier swoops in from the right (2.0 - 2.8 s)
+                if (it > 2.0f)
+                {
+                    float mk = Back(Mathf.Clamp01((it - 2.0f) / 0.8f));
+                    float mx = Mathf.LerpUnclamped(460, 195 + Mathf.Sin(t * 1.2f) * 120f, mk), my = sceneY + 30;
+                    var piv = new Vector2(P(mx), P(my));
+                    GUIUtility.RotateAroundPivot((1f - mk) * 40f, piv);
+                    Img(texMag, mx - 48, my - 48, 96, 96);
+                    GUI.matrix = Matrix4x4.identity;
+                }
+                // title drops in with a bounce (2.9 - 3.6 s), then the tagline pops (3.6 s)
+                if (it > 2.9f)
+                {
+                    if (introStep == 2) { introStep = 3; ui.PlayOneShot(tickClip, 1f); }
+                    float tk = Back(Mathf.Clamp01((it - 2.9f) / 0.6f));
+                    float ty = Mathf.LerpUnclamped(top - 120, top + 58, tk);
+                    var piv = new Vector2(P(195), P(ty + 32));
+                    GUIUtility.RotateAroundPivot(-3f + (1f - tk) * 12f, piv);
+                    for (int i = 0; i < 8; i++)
+                    {
+                        float a = i * Mathf.PI / 4f;
+                        Label(Mathf.Cos(a) * 3.5f, ty + Mathf.Sin(a) * 3.5f + 2, 390, 66, "DOLL HUNT", 60, cInk, true);
+                    }
+                    Label(0, ty, 390, 66, "DOLL HUNT", 60, Color.white, true);
+                    GUI.matrix = Matrix4x4.identity;
+                }
+                if (it > 3.6f) Pill(195, top + 140, "Can you find Lulu?", Hex(0xFFD23F), cInk, 18);
+                Label(0, bot - 30, 390, 30, "Tap to skip", 13, A(cMuted, 0.8f));
+
+                bool skip = Event.current.type == EventType.MouseDown;
+                if (it > 4.4f || skip) { mode = Mode.Menu; if (skip) Event.current.Use(); }
+                break;
+            }
+
             case Mode.Menu:
             {
                 FullBg();
@@ -745,10 +854,13 @@ public class DollHunt : MonoBehaviour
 
             case Mode.Seek:
             {
-                int secs = Mathf.FloorToInt(seekTime);
+                // time left (3 minutes per round); red in the last 30 seconds
+                float leftT = Mathf.Max(0f, TimeLimit - seekTime);
+                int secs = Mathf.CeilToInt(leftT);
                 string tm = (secs / 60) + ":" + (secs % 60).ToString("00");
-                Box(20, top, 112, 44, A(cInk, 0.8f), 22);
-                Img(icTimer, 36, top + 12, 20, 20, cYellow);
+                bool hurry = leftT <= 30f;
+                Box(20, top, 112, 44, hurry ? A(Hex(0xFF4757), 0.9f) : A(cInk, 0.8f), 22);
+                Img(icTimer, 36, top + 12, 20, 20, hurry ? Color.white : Hex(0xFFD23F));
                 Label(62, top, 64, 44, tm, 20, cCream, true, TextAnchor.MiddleLeft);
                 SoundButton(top);
 
@@ -766,22 +878,29 @@ public class DollHunt : MonoBehaviour
 
                 float d = Distance();
                 int lv = d < 1f ? 3 : d < 2.5f ? 2 : d < 4.5f ? 1 : 0;
-                // a slim, see-through strip at the very bottom, so the camera view stays clear
                 float py = bot - 78;
-                Box(16, py, 358, 78, A(cInk, 0.45f), 24);
-                Label(34, py + 8, 200, 34, levelWords[lv], 22, levelColors[lv], true, TextAnchor.MiddleLeft);
-                float segW = (230 - 18) / 4f;
-                for (int i = 0; i < 4; i++)
-                    Box(34 + i * (segW + 6), py + 50, segW, 9, i <= lv ? levelColors[i] : A(Color.white, 0.25f), 4.5f);
-                if (GhostButton(272, py + 17, 90, 44, "Give up", A(Color.white, 0.5f), cCream))
+                if (BarOn)
                 {
-                    dollVisual.gameObject.SetActive(true);
-                    DollStore.CountRound();
-                    mode = Mode.Found;
-                    foundAnim = 0f;
-                    seekTime = -1f;
-                    newBest = false;
+                    // a slim, see-through strip at the very bottom, so the camera view stays clear
+                    Box(16, py, 358, 78, A(cInk, 0.45f), 24);
+                    Label(34, py + 8, 200, 34, levelWords[lv], 22, levelColors[lv], true, TextAnchor.MiddleLeft);
+                    float segW = (230 - 18) / 4f;
+                    for (int i = 0; i < 4; i++)
+                        Box(34 + i * (segW + 6), py + 50, segW, 9, i <= lv ? levelColors[i] : A(Color.white, 0.25f), 4.5f);
                 }
+                else
+                {
+                    // no hints yet: a hint button (it costs 10 seconds)
+                    if (BigButton(105, py + 4, 180, 56, "Hint  +10s", Hex(0xFFD23F), Hex(0xD9A400), cInk))
+                    {
+                        seekTime += HintPenalty;
+                        hintUntil = seekTime + HintLength;
+                        nextGiggle = 0f;     // say where she is right away
+                        lastLevel = -1;
+                    }
+                }
+                if (seekTime >= GiveUpAfter && GhostButton(272, py + 17, 90, 44, "Give up", A(Color.white, 0.5f), cCream))
+                    GiveUp(false);
                 break;
             }
 
@@ -792,7 +911,7 @@ public class DollHunt : MonoBehaviour
                     // gave up: keep the camera view so they can see where she was
                     float py = bot - 170;
                     Box(20, py, 350, 170, cPanel, 28);
-                    Label(0, py + 18, 390, 44, "Here she is!", 32, cYellow, true);
+                    Label(0, py + 18, 390, 44, timeUp ? "Time's up!" : "Here she is!", 32, cYellow, true);
                     Label(0, py + 58, 390, 24, "Look where Lulu was hiding", 15, cMuted);
                     if (BigButton(48, py + 92, 294, 58, "Play Again", cPink, cPinkDark, cInk)) ResetGame();
                     break;
