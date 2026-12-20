@@ -280,6 +280,10 @@ public class DollHunt : MonoBehaviour
     // =====================================================================
     void Update()
     {
+        // keep the screen awake while a round is on (hiding, passing, searching); normal auto-lock on the menus
+        int wantSleep = (mode == Mode.Hide || mode == Mode.Pass || mode == Mode.Seek || mode == Mode.Found)
+            ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;
+        if (Screen.sleepTimeout != wantSleep) Screen.sleepTimeout = wantSleep;
         if (cam == null) cam = Camera.main;
         if (msgTimer > 0f) msgTimer -= Time.deltaTime;
         if (!lidar && HasLidar()) lidar = true;
