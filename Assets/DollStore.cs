@@ -14,8 +14,40 @@ public class DollStore : MonoBehaviour, IDetailedStoreListener
     public static bool Unlocked => PlayerPrefs.GetInt("dh_full", 0) == 1;
     // free rounds are counted per day: tomorrow there are 3 new ones
     static string Today => DateTime.Now.ToString("yyyy-MM-dd");
-    public static int RoundsPlayed => PlayerPrefs.GetString("dh_day", "") == Today ? PlayerPrefs.GetInt("dh_rounds", 0) : 0;
-    public static bool MustPay => !Unlocked && RoundsPlayed >= FreeRounds;
+
+    // The count is also kept in the iPhone Keychain, which survives deleting the app,
+    // so reinstalling does not give 3 new free rounds. The bigger of the two counts wins.
+#if UNITY_IOS && !UNITY_EDITOR
+    [System.Runtime.InteropServices.DllImport("__Internal")] static extern string DollKeychainGet(string key);
+    [System.Runtime.InteropServices.DllImport("__Internal")] static extern void DollKeychainSet(string key, string value);
+#else
+    static string DollKeychainGet(string key) => null;
+    static void DollKeychainSet(string key, string value) { }
+#endif
+    static int KeychainRounds()
+    {
+        try
+        {
+            string v = DollKeychainGet("rounds");            // "yyyy-MM-dd|count"
+            if (string.IsNullOrEmpty(v)) return 0;
+            var parts = v.Split('|');
+            return parts.Length == 2 && parts[0] == Today && int.TryParse(parts[1], out int n) ? n : 0;
+        }
+        catch { return 0; }
+    }
+
+    public static int RoundsPlayed
+    {
+        get
+        {
+            int local = PlayerPrefs.GetString("dh_day", "") == Today ? PlayerPrefs.GetInt("dh_rounds", 0) : 0;
+            return Math.Max(local, KeychainRounds());
+        }
+    }
+    // TEST MODE: unlimited rounds for testing on TestFlight.
+    // MUST be set back to false before the version sent to App Store review.
+    public const bool TestMode = true;
+    public static bool MustPay => !TestMode && !Unlocked && RoundsPlayed >= FreeRounds;
 
     public static Action<string> OnMessage;   // short text for the game to show
     public static bool Busy;                  // a purchase / restore is running
@@ -36,6 +68,7 @@ public class DollStore : MonoBehaviour, IDetailedStoreListener
         int n = RoundsPlayed + 1;
         PlayerPrefs.SetString("dh_day", Today);
         PlayerPrefs.SetInt("dh_rounds", n);
+        try { DollKeychainSet("rounds", Today + "|" + n); } catch { }
         PlayerPrefs.Save();
     }
 

@@ -1,4 +1,4 @@
-// وين الدمية؟ (Doll Hunt) - v1.8 (animated intro; hints step by step; 3-minute rounds) (new look: Fredoka font, Lulu, bright blue/green, pink doll, confetti): one phone, pass-and-play.
+// وين الدمية؟ (Doll Hunt) - v1.9 (tap Lulu from any distance; animated intro; hints step by step; 3-minute rounds) (new look: Fredoka font, Lulu, bright blue/green, pink doll, confetti): one phone, pass-and-play.
 // The hider scans the room, taps a spot to hide the doll, then hands the phone over.
 // The seeker searches with the camera. On LiDAR devices (iPhone/iPad Pro) the doll is truly hidden
 // behind furniture (real occlusion). Other devices: the doll only shows up when you are very close
@@ -22,7 +22,7 @@ public class DollHunt : MonoBehaviour
     }
 
     // ---------- Settings ----------
-    const float FindDistance = 2.0f;     // you must be this close to catch the doll (meters)
+    const float MaxFindDistance = 10f;   // she can be caught from up to this far (meters), once she's on screen
     const float NoLidarShow = 1.2f;      // without LiDAR the doll only appears this close
     const float PassTime = 5f;           // black screen while the phone is handed over
     const float DollHeight = 0.28f;      // a small doll, about 28 cm
@@ -411,12 +411,17 @@ public class DollHunt : MonoBehaviour
         }
 
         if (tap == null || cam == null) return;
+        // see her on the screen + tap her = caught, from any distance (even on the ceiling).
+        // The tap counts if it lands on her, or close to her on the screen (she is small when far away).
+        if (!visible || d > MaxFindDistance) return;
         Ray r = cam.ScreenPointToRay(tap.Value);
-        if (dollCollider.Raycast(r, out RaycastHit hit, 10f))
+        bool onHer = dollCollider.Raycast(r, out RaycastHit hit, MaxFindDistance + 1f);
+        if (!onHer)
         {
-            if (d > FindDistance) { ShowMsg("Get closer!"); return; }
-            Found();
+            Vector3 sp = cam.WorldToScreenPoint(doll.position + Vector3.up * DollHeight * 0.5f);
+            onHer = sp.z > 0f && Vector2.Distance(new Vector2(sp.x, sp.y), tap.Value) < Screen.width * 0.09f;
         }
+        if (onHer) Found();
     }
 
     float Distance()
@@ -750,7 +755,7 @@ public class DollHunt : MonoBehaviour
                 float pillsY = sceneY + 186;
                 string a1 = best > 0f ? "Best time: " + Mathf.CeilToInt(best) + " sec" : null;
                 int left = Mathf.Max(0, DollStore.FreeRounds - DollStore.RoundsPlayed);
-                string a2 = DollStore.Unlocked ? null : left > 0 ? left + (left == 1 ? " free round left today" : " free rounds left today") : "New free rounds tomorrow";
+                string a2 = DollStore.TestMode ? "TEST MODE: unlimited" : DollStore.Unlocked ? null : left > 0 ? left + (left == 1 ? " free round left today" : " free rounds left today") : "New free rounds tomorrow";
                 float w1 = a1 != null ? PillWidth(a1) : 0, w2 = a2 != null ? PillWidth(a2) : 0;
                 float gap = (a1 != null && a2 != null) ? 10 : 0, x0 = 195 - (w1 + w2 + gap) / 2;
                 if (a1 != null) Pill(x0 + w1 / 2, pillsY, a1, A(cInk, 0.4f), cCream);
