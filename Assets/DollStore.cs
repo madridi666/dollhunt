@@ -46,7 +46,7 @@ public class DollStore : MonoBehaviour, IDetailedStoreListener
     }
     // TEST MODE: unlimited rounds for testing on TestFlight.
     // MUST be set back to false before the version sent to App Store review.
-    public const bool TestMode = true;
+    public const bool TestMode = false;  // store build: 3 free rounds a day
     public static bool MustPay => !TestMode && !Unlocked && RoundsPlayed >= FreeRounds;
 
     public static Action<string> OnMessage;   // short text for the game to show
